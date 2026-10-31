@@ -6,6 +6,21 @@ Bağlantılar: [[index]] | [[Rules]]
 
 ---
 
+## [2026-10-31] UPDATE | Native title bar, tema sabitleme, grid düzeltmesi, açılış optimizasyonu
+
+- **Native title bar:** `FramelessWindowHint` ve `qml/components/TitleBar.qml` kaldırıldı.
+- **Tema:** `SettingsBridge` açılışta ve `setTheme()` içinde `QStyleHints.setColorScheme()`
+  ile Qt renk şemasını uygulamanın kayıtlı temasına sabitliyor (Windows sistem teması
+  izlenmiyor, native bar da seçili temaya uyuyor). `Theme.qml` `Behavior`'ları
+  `animEnabled` bayrağına bağlı; `Main.qml` 600 ms sonra açıyor → açılışta renk animasyonu yok.
+- **Grid (Faaliyetler):** `cellWidth` genişliğe göre dinamik (sağda boşluk yok), kapak
+  `PreserveAspectCrop` + `sourceSize.width: 430`.
+- **Performans:** `requests` ve `reportlab` import'ları kullanım noktasına taşındı
+  (modül import süresi ~0.52 sn → ~0.20 sn); `keyring` sorgusu `SettingsView` ilk oluşturulunca
+  yapılıyor; İstatistik/Hedef/Keşfet/Karşılaştır/Ayarlar sayfaları `Loader` ile ilk ziyarette oluşturuluyor.
+
+---
+
 ## [2026-09-23] LINT | Ölü kod temizliği — ~7500 satır kaldırıldı
 
 Tam repo taraması ile tespit edilen ölü/kullanılmayan kod temizlendi:

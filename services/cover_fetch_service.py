@@ -1,7 +1,6 @@
 # services/cover_fetch_service.py
 from __future__ import annotations
 
-import requests
 from PySide6.QtCore import QThreadPool, QRunnable, QObject, Signal, Slot
 from constants import KEYRING_KEY_TMDB, KEYRING_KEY_RAWG, KEYRING_KEY_GOOGLE_BOOKS
 from logger_setup import logger
@@ -87,6 +86,7 @@ class CoverFetchService:
         if not key:
             return None
         try:
+            import requests  # ağır import; ilk kapak aramasında yüklenir
             resp = requests.get(
                 f"{_TMDB_BASE}/search/movie",
                 params={"api_key": key, "query": name, "language": "tr-TR", "page": 1},
@@ -109,6 +109,7 @@ class CoverFetchService:
         if not key:
             return None
         try:
+            import requests
             resp = requests.get(
                 f"{_TMDB_BASE}/search/tv",
                 params={"api_key": key, "query": name, "language": "tr-TR", "page": 1},
@@ -134,6 +135,7 @@ class CoverFetchService:
         if key:
             params["key"] = key
         try:
+            import requests
             resp = requests.get(f"{_RAWG_BASE}/games", params=params, timeout=_TIMEOUT)
             if resp.status_code != 200:
                 return None
@@ -154,6 +156,7 @@ class CoverFetchService:
         if key:
             params["key"] = key
         try:
+            import requests
             resp = requests.get(_GBOOKS_URL, params=params, timeout=_TIMEOUT)
             if resp.status_code != 200:
                 return None

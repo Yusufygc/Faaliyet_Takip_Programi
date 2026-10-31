@@ -1,11 +1,16 @@
 # services/_base_api_service.py
+from __future__ import annotations
+
 import time
 import threading
-import requests
 import datetime
+from typing import TYPE_CHECKING
 from logger_setup import logger
 from services.recommendation_config import PERIODS
 from exceptions import RateLimitError, ApiError
+
+if TYPE_CHECKING:
+    import requests
 
 ITEMS_PER_PAGE = 12
 
@@ -69,6 +74,8 @@ class _BaseApiService:
         No retry: 4xx (401, 403, 404 vb.).
         Raises ApiError veya RateLimitError on failure.
         """
+        import requests  # ağır import; ilk istekte yüklenir
+
         last_exc = None
         for attempt in range(_MAX_RETRIES):
             _throttle(url)

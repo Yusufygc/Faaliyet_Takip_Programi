@@ -1,11 +1,4 @@
 # services/pdf_service.py
-from reportlab.lib.pagesizes import A4
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib import colors
-from reportlab.lib.units import inch
-from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.ttfonts import TTFont
 import os
 from datetime import datetime
 from utils import get_resource_path
@@ -20,6 +13,10 @@ class PDFService:
     def _register_fonts(self):
         """Türkçe karakter desteği için DejaVu fontlarını yükler."""
         try:
+            # reportlab ağır bir import; yalnızca PDF üretilirken yüklenir.
+            from reportlab.pdfbase import pdfmetrics
+            from reportlab.pdfbase.ttfonts import TTFont
+
             # Font yolları (Proje ana dizininde 'fonts' klasörü olmalı)
             # main.py içinde os.chdir(application_path) yapıldığı için
             # doğrudan "fonts/..." diyebiliriz.
@@ -41,6 +38,12 @@ class PDFService:
     def create_report(self, file_path, title, data_summary, data_details):
         """PDF raporunu oluşturur ve kaydeder."""
         try:
+            from reportlab.lib.pagesizes import A4
+            from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+            from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+            from reportlab.lib import colors
+            from reportlab.lib.units import inch
+
             doc = SimpleDocTemplate(file_path, pagesize=A4,
                                     rightMargin=inch/2, leftMargin=inch/2,
                                     topMargin=inch/2, bottomMargin=inch/2)

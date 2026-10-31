@@ -482,13 +482,21 @@ Rectangle {
                 anchors.fill: parent
                 visible: root.viewMode === "grid" && activityBridge.totalCount > 0
                 clip: true
-                cellWidth: 235
-                cellHeight: 448
+                // Genişliğe göre sütun sayısı hesaplanır; hücreler tüm genişliği doldurur.
+                readonly property int minCellWidth: 235
+                readonly property int cardGap: 20
+                cellWidth: Math.floor(width / Math.max(1, Math.floor(width / minCellWidth)))
+                cellHeight: Math.round((cellWidth - cardGap) * 1.5) + 105 + cardGap
                 model: activityBridge.model
 
-                delegate: Rectangle {
-                    width: 215
-                    height: 428
+                delegate: Item {
+                    width: activityGridView.cellWidth
+                    height: activityGridView.cellHeight
+
+                  Rectangle {
+                    width: parent.width - activityGridView.cardGap
+                    height: parent.height - activityGridView.cardGap
+                    anchors.centerIn: parent
                     radius: Theme.radiusLg
                     color: gridMouse.containsMouse ? Theme.bgCardElevated : Theme.bgCard
                     border.color: gridMouse.containsMouse ? typeColor : Theme.borderSubtle
@@ -534,7 +542,8 @@ Rectangle {
                                 id: cardCover
                                 anchors.fill: parent
                                 source: activityBridge.getCover(activityName, activityType) || ""
-                                fillMode: Image.PreserveAspectFit
+                                fillMode: Image.PreserveAspectCrop
+                                sourceSize.width: 430
                                 asynchronous: true
                             }
 
@@ -700,6 +709,7 @@ Rectangle {
                         z: -1
                         onDoubleClicked: activityFormModal.openEdit(activityId)
                     }
+                  }
                 }
             }
         }

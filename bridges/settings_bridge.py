@@ -1,10 +1,20 @@
 # bridges/settings_bridge.py
-import keyring
-from PySide6.QtCore import QObject, Signal, Slot, Property, QSettings
+from PySide6.QtCore import QObject, Signal, Slot, Property, QSettings, Qt
+from PySide6.QtGui import QGuiApplication
 from database.type_repository import TypeRepository
 from logger_setup import logger
 
 SERVICE_NAME = "FaaliyetTakip"
+
+
+def apply_color_scheme(is_dark: bool):
+    """Qt renk şemasını uygulamanın kendi temasına sabitler.
+
+    Windows sistem temasının algılanıp uygulamayı (ve native başlık çubuğunu)
+    etkilemesini engeller."""
+    QGuiApplication.styleHints().setColorScheme(
+        Qt.ColorScheme.Dark if is_dark else Qt.ColorScheme.Light
+    )
 
 
 class SettingsBridge(QObject):
@@ -26,9 +36,10 @@ class SettingsBridge(QObject):
 
         self._settings = QSettings()
         self._is_dark_theme = self._settings.value("appearance/isDarkTheme", True, type=bool)
+        apply_color_scheme(self._is_dark_theme)
 
+        # API anahtarı durumu (keyring) Ayarlar sayfası açılınca yüklenir.
         self.loadTypes()
-        self.loadApiKeys()
 
     # --- Property Tanımları ---
 
@@ -66,6 +77,7 @@ class SettingsBridge(QObject):
             return
         self._is_dark_theme = is_dark
         self._settings.setValue("appearance/isDarkTheme", is_dark)
+        apply_color_scheme(is_dark)
         self.themeChanged.emit()
 
     # --- Tür Yönetimi Slotları ---
@@ -119,6 +131,7 @@ class SettingsBridge(QObject):
         Gerçek değerler API çağrıları sırasında servisler tarafından
         doğrudan keyring'den okunur (bkz. services/_base_api_service.py)."""
         try:
+            import keyring
             self._has_tmdb_key = bool(keyring.get_password(SERVICE_NAME, "tmdb_api_key"))
             self._has_rawg_key = bool(keyring.get_password(SERVICE_NAME, "rawg_api_key"))
             self._has_google_books_key = bool(keyring.get_password(SERVICE_NAME, "google_books_api_key"))
@@ -131,6 +144,7 @@ class SettingsBridge(QObject):
         """Belirtilen API anahtarını Keyring'e güvenli kaydeder."""
         key_val = (key_val or "").strip()
         try:
+            import keyring
             if key_name == "tmdb":
                 keyring.set_password(SERVICE_NAME, "tmdb_api_key", key_val)
                 self._has_tmdb_key = bool(key_val)

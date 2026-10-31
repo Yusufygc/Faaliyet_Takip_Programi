@@ -17,8 +17,14 @@ ApplicationWindow {
     minimumHeight: 700
     title: appBridge.appName
 
-    flags: Qt.Window | Qt.FramelessWindowHint
     color: Theme.bgApp
+
+    // Açılıştaki renk geçiş animasyonlarını engelle; ilk frame sonrası aç.
+    Timer {
+        interval: 600
+        running: true
+        onTriggered: Theme.animEnabled = true
+    }
 
     // --- Tema Durumu (Python <-> QML) ---
     Binding {
@@ -67,91 +73,99 @@ ApplicationWindow {
         onActivated: sidebar.activeIndex = 5
     }
 
-    // --- Ana Düzen ---
-    ColumnLayout {
+    // --- Ana Düzen: Sol Menü + Sayfa İçerik Alanı ---
+    RowLayout {
         anchors.fill: parent
         spacing: 0
 
-        // 1. Özel Pencere Başlık Çubuğu
-        TitleBar {
-            id: titleBar
-            Layout.fillWidth: true
-            Layout.preferredHeight: 38
-            targetWindow: mainWindow
-            title: "Faaliyet & Planlama Sistemi"
+        // Sol Menü
+        Sidebar {
+            id: sidebar
+            Layout.preferredWidth: sidebar.implicitWidth
+            Layout.fillHeight: true
+            onNavigate: function(index, route) {
+                viewStack.currentIndex = index
+            }
         }
 
-        // 2. Gövde (Sol Menü + Sayfa İçerik Alanı)
-        RowLayout {
+        // Sayfa Stack Alanı (ilk sayfa dışındakiler ilk ziyarette oluşturulur)
+        StackLayout {
+            id: viewStack
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 0
+            currentIndex: sidebar.activeIndex
 
-            // Sol Menü
-            Sidebar {
-                id: sidebar
-                Layout.preferredWidth: sidebar.implicitWidth
-                Layout.fillHeight: true
-                onNavigate: function(index, route) {
-                    viewStack.currentIndex = index
+            // 0: Faaliyetler Listesi
+            ActivityListView {
+                id: activityView
+                function openAddModal() {
+                    // ActivityListView içindeki activityFormModal'ı aç
+                    for (var i = 0; i < children.length; i++) {
+                        if (children[i].openAdd !== undefined) {
+                            children[i].openAdd()
+                            break
+                        }
+                    }
                 }
             }
 
-            // Sayfa Stack Alanı
-            StackLayout {
-                id: viewStack
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                currentIndex: sidebar.activeIndex
+            // 1: İstatistikler & PDF
+            Loader {
+                id: statsLoader
+                property bool wasShown: false
+                active: wasShown || viewStack.currentIndex === 1
+                onActiveChanged: if (active) wasShown = true
+                sourceComponent: StatsView {}
+            }
 
-                // 0: Faaliyetler Listesi
-                ActivityListView {
-                    id: activityView
-                    function openAddModal() {
-                        // ActivityListView içindeki activityFormModal'ı aç
-                        for (var i = 0; i < children.length; i++) {
-                            if (children[i].openAdd !== undefined) {
-                                children[i].openAdd()
-                                break
-                            }
-                        }
-                    }
-                }
+            // 2: Hedefler & Planlar
+            Loader {
+                id: plansLoader
+                property bool wasShown: false
+                active: wasShown || viewStack.currentIndex === 2
+                onActiveChanged: if (active) wasShown = true
+                sourceComponent: PlansView {}
+            }
 
-                // 1: İstatistikler & PDF
-                StatsView {
-                    id: statsView
-                }
+            // 3: Keşfet & Öneriler
+            Loader {
+                id: discoverLoader
+                property bool wasShown: false
+                active: wasShown || viewStack.currentIndex === 3
+                onActiveChanged: if (active) wasShown = true
+                sourceComponent: DiscoverView {}
+            }
 
-                // 2: Hedefler & Planlar
-                PlansView {
-                    id: plansView
-                }
+            // 4: Dönem Karşılaştırma
+            Loader {
+                id: compareLoader
+                property bool wasShown: false
+                active: wasShown || viewStack.currentIndex === 4
+                onActiveChanged: if (active) wasShown = true
+                sourceComponent: CompareView {}
+            }
 
-                // 3: Keşfet & Öneriler
-                DiscoverView {
-                    id: discoverView
-                    onQuickAddActivity: function(cat, title, rating) {
-                        sidebar.activeIndex = 0
-                        viewStack.currentIndex = 0
-                        // ActivityListView modalını önceden doldurarak aç
-                        for (var i = 0; i < activityView.children.length; i++) {
-                            if (activityView.children[i].openAdd !== undefined) {
-                                activityView.children[i].openAdd(cat, title, rating)
-                                break
-                            }
-                        }
-                    }
-                }
+            // 5: Ayarlar & Tür Yönetimi
+            Loader {
+                id: settingsLoader
+                property bool wasShown: false
+                active: wasShown || viewStack.currentIndex === 5
+                onActiveChanged: if (active) wasShown = true
+                sourceComponent: SettingsView {}
+            }
+        }
+    }
 
-                // 4: Dönem Karşılaştırma
-                CompareView {
-                    id: compareView
-                }
-
-                // 5: Ayarlar & Tür Yönetimi
-                SettingsView {
-                    id: settingsView
+    // Keşfet sayfasından hızlı ekleme: formu önceden doldurarak aç
+    Connections {
+        target: discoverLoader.item
+        function onQuickAddActivity(cat, title, rating) {
+            sidebar.activeIndex = 0
+            viewStack.currentIndex = 0
+            for (var i = 0; i < activityView.children.length; i++) {
+                if (activityView.children[i].openAdd !== undefined) {
+                    activityView.children[i].openAdd(cat, title, rating)
+                    break
                 }
             }
         }

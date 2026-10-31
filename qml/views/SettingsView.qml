@@ -9,6 +9,9 @@ Rectangle {
 
     color: Theme.bgApp
 
+    // Keyring sorgusu açılışta değil, sayfa ilk oluşturulunca yapılır.
+    Component.onCompleted: settingsBridge.loadApiKeys()
+
     ScrollView {
         anchors.fill: parent
         contentWidth: availableWidth
