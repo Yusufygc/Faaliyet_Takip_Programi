@@ -25,6 +25,11 @@ Bağlantılar: [[log]] | [[Rules]]
 ### Arayüz
 - [[ui_katmani]] — PyQt5 sayfa yapısı, navigasyon, stil sistemi, Plans grid özelliği
 
+### Dağıtım & Yayın
+- [[exe-dagitim-rehberi]] — kararlı exe, Inno kurulumu, Akıllı Uygulama Denetimi (SAC), derleme kapısı
+- [[surum-yayinlama]] — `tools/release.py`, etiket, release.yml, geri alma
+- [[guncelleme-sistemi]] — uygulama içi güncelleme (UpdateBridge, update_service)
+
 ### Sistem
 - [[Rules]] — Wiki çalışma kuralları ve operasyon komutları (INGEST, QUERY, LINT)
 - [[log]] — Kronolojik değişiklik kaydı

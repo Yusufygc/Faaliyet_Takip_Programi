@@ -10,14 +10,9 @@ _LOG_BACKUP_COUNT = 3
 
 
 def _get_log_file_path():
-    from constants import DATA_DIR_NAME, LOG_FILENAME
-    if sys.platform == "win32":
-        base = os.environ.get('LOCALAPPDATA') or os.path.expanduser("~")
-    else:
-        base = os.path.join(os.path.expanduser("~"), ".config")
-    log_dir = os.path.join(base, DATA_DIR_NAME)
-    os.makedirs(log_dir, exist_ok=True)
-    return os.path.join(log_dir, LOG_FILENAME)
+    from constants import LOG_FILENAME
+    from utils import get_user_data_dir
+    return os.path.join(get_user_data_dir(), LOG_FILENAME)
 
 
 def setup_logger():

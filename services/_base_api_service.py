@@ -6,7 +6,6 @@ import threading
 import datetime
 from typing import TYPE_CHECKING
 from logger_setup import logger
-from services.recommendation_config import PERIODS
 from exceptions import RateLimitError, ApiError
 
 if TYPE_CHECKING:

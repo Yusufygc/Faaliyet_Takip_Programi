@@ -2,7 +2,6 @@
 import sys
 import os
 import unittest
-from datetime import datetime
 
 # Proje kök dizinini path'e ekle
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))

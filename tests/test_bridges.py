@@ -2,7 +2,6 @@
 import sys
 import os
 import unittest
-from datetime import datetime
 
 # Proje dizinini ekle
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
@@ -12,7 +11,6 @@ from database.repository import ActivityRepository
 from bridges.activity_bridge import ActivityBridge
 from bridges.stats_bridge import StatsBridge
 from bridges.plan_bridge import PlanBridge
-from bridges.compare_bridge import CompareBridge
 from bridges.settings_bridge import SettingsBridge
 
 

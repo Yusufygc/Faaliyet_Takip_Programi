@@ -11,6 +11,7 @@ from .discover_bridge import DiscoverBridge
 from .settings_bridge import SettingsBridge
 from .compare_bridge import CompareBridge
 from .app_bridge import AppBridge
+from .update_bridge import UpdateBridge
 
 __all__ = [
     "ActivityBridge",
@@ -22,4 +23,5 @@ __all__ = [
     "SettingsBridge",
     "CompareBridge",
     "AppBridge",
+    "UpdateBridge",
 ]

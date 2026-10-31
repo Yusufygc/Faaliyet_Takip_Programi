@@ -58,7 +58,7 @@ SQLite DB  &  External APIs (TMDB, RAWG, Books)
 | Dosya | Rol |
 |-------|-----|
 | `main.py` | PySide6 başlatıcı, QML engine ve Bridge enjeksiyonu |
-| `qml/Main.qml` | Ana pencere kabuğu, TitleBar, Sidebar ve Toast container |
+| `qml/Main.qml` | Ana pencere kabuğu (native Windows başlık çubuğu), Sidebar, sayfa Loader'ları ve Toast/Güncelleme modalı |
 | `bridges/activity_bridge.py` | Faaliyetler Listesi ve Modal Ekleme/Düzenleme köprüsü |
 | `bridges/stats_bridge.py` | İstatistikler, KPI'lar ve entegre PDF oluşturma |
 | `bridges/plan_bridge.py` | Hedefler/Planlar ve Klasör yönetimi köprüsü |
@@ -66,7 +66,11 @@ SQLite DB  &  External APIs (TMDB, RAWG, Books)
 | `database/repository.py` | `ActivityRepository` — CRUD + istatistik sorguları |
 | `database/plan_repository.py` | `PlanRepository` — Plan ve Klasör CRUD |
 | `models.py` | `Activity`, `Plan`, `Folder`, `ActivityFilter` |
-| `constants.py` | `FAALIYET_TURLERI`, `APP_NAME`, `VERSION`, `DB_FILENAME` |
+| `constants.py` | `FAALIYET_TURLERI`, `APP_NAME`, `VERSION` (version.py'den), `DB_FILENAME` |
+| `version.py` | **Sürümün tek kaynağı** (`__version__`, `APP_NAME`, `RELEASE_REPO`) |
+| `utils.py` | `get_user_data_dir()` (DB/log/updates.json klasörü; `FAALIYETTAKIP_HOME` ile geçici klasöre yönlenir), `get_resource_path()` |
+| `services/update_service.py`, `bridges/update_bridge.py` | Uygulama içi güncelleme (GitHub Releases) |
+| `build_exe.py`, `build_installer.py`, `build_verify.py`, `packaging/`, `tools/release.py` | Kararlı exe, Inno kurulum dosyası, yayın aracı |
 
 ---
 
@@ -91,5 +95,25 @@ SQLite DB  &  External APIs (TMDB, RAWG, Books)
 ## Test
 
 ```bash
+python -m ruff check .
 python -m pytest tests/
 ```
+
+Testler `tests/conftest.py` ile geçici veri klasörü kullanır; gerçek `faaliyetler.db`'ye dokunmaz.
+
+---
+
+## Sürümleme ve Yayın
+
+Ayrıntı: `docs/wiki/surum-yayinlama.md`, `docs/wiki/exe-dagitim-rehberi.md`, `docs/wiki/guncelleme-sistemi.md`.
+
+```bash
+python build_installer.py                 # exe (özet kapısı) + Inno kurulum dosyası + .sha256 + yerel deneme -> dist/installer/
+python tools/release.py X.Y.Z             # version.py + README rozeti, "chore(release): vX.Y.Z" commit'i, etiket (PUSH ETMEZ)
+```
+
+Kurallar:
+- `packaging/launcher.py` ve `packaging/launcher_version_info.txt` **değiştirilmez** (exe özetine girer, testle sabit). exe özeti değişirse derleme durur; bilerek değiştirmek için rehber bölüm 8.
+- **Etiket oluşturma ve `git push origin vX.Y.Z` yalnızca kullanıcının açık isteğiyle yapılır** (tüm kurulu kullanıcılara güncelleme penceresi çıkarır). Yayınlanmış etiket taşınmaz.
+- Commit yalnızca kullanıcı isteyince atılır.
+- Güncelleme doğrulamaları (host listesi, sıkı dosya adı, boyut, zorunlu SHA-256) kaldırılmaz.

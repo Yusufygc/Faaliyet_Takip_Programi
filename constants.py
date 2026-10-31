@@ -13,9 +13,9 @@ LIST_PAGE_FILTRE_SECENEKLERI = ["Hepsi"] + FAALIYET_TURLERI
 COMPARE_PAGE_DATA_ORDER = ["DIZI", "FILM", "KITAP", "KURS", "OYUN", "ŞEHIR"]
 
 # --- Konfigürasyon ve Sabitler ---
-APP_NAME = "FaaliyetTakip"
+from version import APP_NAME, __version__ as VERSION  # noqa: E402,F401 - sürümün tek kaynağı version.py
+
 APP_TITLE = "Faaliyet Takip Programı"
-VERSION = "2.0.0"
 DB_FILENAME = "faaliyetler.db"
 LOG_FILENAME = "app.log"
 THEME_NAME = "Fusion"

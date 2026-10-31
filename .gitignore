@@ -4,8 +4,9 @@
 build/
 dist/
 *.spec
-!FaaliyetTakip.spec
 installer/output/
+.ruff_cache/
+.pytest_cache/
 
 # =========================
 # Python cache / artifacts

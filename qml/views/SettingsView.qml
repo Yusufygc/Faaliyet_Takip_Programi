@@ -363,6 +363,70 @@ Rectangle {
                     }
                 }
             }
+
+            // --- 3. BÖLÜM: Güncellemeler ---
+            Rectangle {
+                width: parent.width
+                height: updateCol.implicitHeight + 32
+                radius: Theme.radiusLg
+                color: Theme.bgCard
+                border.color: Theme.borderSubtle
+                border.width: 1
+
+                Column {
+                    id: updateCol
+                    anchors.fill: parent
+                    anchors.margins: 16
+                    spacing: 12
+
+                    Row {
+                        spacing: 8
+                        Icon {
+                            name: Icons.refresh
+                            size: 16
+                            color: Theme.primaryLight
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Text {
+                            text: "Güncellemeler"
+                            font.pixelSize: Theme.fontMd
+                            font.bold: true
+                            font.family: Theme.fontFamily
+                            color: Theme.textPrimary
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+
+                    Text {
+                        width: parent.width
+                        text: updateBridge.statusLine
+                        font.pixelSize: Theme.fontSm
+                        font.family: Theme.fontFamily
+                        color: Theme.textSecondary
+                        wrapMode: Text.WordWrap
+                    }
+
+                    Row {
+                        spacing: 20
+
+                        CustomButton {
+                            text: "Şimdi Denetle"
+                            icon: Icons.refresh
+                            variant: "primary"
+                            busy: updateBridge.busy
+                            enabled: !updateBridge.busy
+                            onClicked: updateBridge.checkNow()
+                        }
+
+                        CustomCheckBox {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "Açılışta yeni sürümü denetle"
+                            checked: updateBridge.checkOnStartup
+                            onToggled: function(isChecked) { updateBridge.setCheckOnStartup(isChecked) }
+                        }
+                    }
+                }
+            }
         }
     }
 }

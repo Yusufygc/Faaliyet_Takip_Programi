@@ -1,6 +1,5 @@
 # bridges/stats_bridge.py
 import os
-import threading
 from datetime import datetime
 from PySide6.QtCore import QObject, Signal, Slot, Property, QThreadPool, QRunnable
 from database.repository import ActivityRepository

@@ -39,25 +39,21 @@ from PySide6.QtGui import QIcon, QGuiApplication
 from PySide6.QtWidgets import QApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
-from PySide6.QtCore import QUrl, Qt
+from PySide6.QtCore import QUrl, Qt, QTimer
 
 
-from constants import APP_NAME, APP_TITLE, VERSION, DATA_DIR_NAME
+from constants import APP_NAME, APP_TITLE, VERSION
 from database.connection import init_db
 from database.repository import ActivityRepository
-from utils import get_resource_path
+from utils import get_resource_path, get_user_data_dir
 from logger_setup import logger
 import bridges
 
+STARTUP_UPDATE_CHECK_DELAY_MS = 3000
+
 
 def _get_crash_log_path():
-    if sys.platform == "win32":
-        base = os.environ.get('LOCALAPPDATA') or os.path.expanduser("~")
-    else:
-        base = os.path.join(os.path.expanduser("~"), ".config")
-    log_dir = os.path.join(base, DATA_DIR_NAME)
-    os.makedirs(log_dir, exist_ok=True)
-    return os.path.join(log_dir, "crash_log.txt")
+    return os.path.join(get_user_data_dir(), "crash_log.txt")
 
 
 def log_error(msg):
@@ -108,6 +104,9 @@ def main():
         settings_bridge = bridges.SettingsBridge()
         compare_bridge = bridges.CompareBridge()
         app_bridge = bridges.AppBridge()
+        update_bridge = bridges.UpdateBridge()
+        update_bridge.quitRequested.connect(app.quit)
+        app.aboutToQuit.connect(update_bridge.shutdown)
 
         # QML Context Enjeksiyonu
         ctx = engine.rootContext()
@@ -118,6 +117,7 @@ def main():
         ctx.setContextProperty("settingsBridge", settings_bridge)
         ctx.setContextProperty("compareBridge", compare_bridge)
         ctx.setContextProperty("appBridge", app_bridge)
+        ctx.setContextProperty("updateBridge", update_bridge)
 
         # Main QML Dosyasını Yükle
         main_qml_path = os.path.join(qml_dir, "Main.qml")
@@ -128,9 +128,11 @@ def main():
             sys.exit(-1)
 
         logger.info(f"{APP_NAME} v{VERSION} (PySide6 + QML) başarıyla başlatıldı.")
+        # Açılış güncelleme denetimi pencere çizildikten sonra (testler/içe aktarma ağa çıkmasın)
+        QTimer.singleShot(STARTUP_UPDATE_CHECK_DELAY_MS, update_bridge.startupCheck)
         sys.exit(app.exec())
 
-    except Exception as e:
+    except Exception:
         err = f"Fatal Startup Error: {traceback.format_exc()}"
         logger.error(err)
         log_error(err)

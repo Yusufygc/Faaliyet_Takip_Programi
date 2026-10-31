@@ -171,6 +171,9 @@ ApplicationWindow {
         }
     }
 
+    // --- Uygulama İçi Güncelleme Penceresi ---
+    UpdateModal { }
+
     // --- Sağ Alt Toast Bildirim Balonu ---
     ToastNotification {
         id: globalToast

@@ -6,6 +6,21 @@ Bağlantılar: [[index]] | [[Rules]]
 
 ---
 
+## [2026-10-31] INGEST | Sürümleme, paketleme ve uygulama içi güncelleme sistemi kuruldu
+
+`D002-HazirPromptlar/Prod hazırlığı` rehberleri okundu; P029 (TabScreen USB) birebir örnek alındı, P008 ve P020 (GitClean Archiver) karşılaştırıldı.
+- **Sürüm:** tek kaynak `version.py` (`constants.VERSION` buradan okur); `tools/release.py X.Y.Z` sürüm yükseltir, commit + etiket oluşturur, **push etmez**.
+- **Paketleme:** `build_exe.py` (PyInstaller `--onedir`, kararlı exe, `packaging/launcher.py`, `SOURCE_DATE_EPOCH`, özet kapısı `packaging/launcher.sha256`),
+  `build_installer.py` (Inno `packaging/FaaliyetTakip.iss` + `.sha256` + yerel deneme), `build_verify.py`. Eski `FaaliyetTakip.spec`, `installer/FaaliyetTakip.iss` ve Nuitka tabanlı `setup.bat` yerini bu akışa bıraktı (`setup.bat` hâlâ dosya olarak duruyor, kullanılmıyor).
+  Kullanılmayan Qt parçaları budandı (`dist/` 443 MB -> 187 MB, kurulum dosyası 45.9 MB). Inno `AppId` eski kurulumla aynı tutuldu (üstüne yükseltir).
+- **Güncelleme:** `services/update_service.py`, `bridges/update_bridge.py`, `qml/modals/UpdateModal.qml`, Ayarlar sayfasında "Güncellemeler" kartı; açılışta 3 sn sonra denetim.
+- **CI:** `.github/workflows/ci.yml` (ruff, pytest, pip-audit) ve `release.yml` (`v*` etiketi: sürüm denetimi, test, kapı, kurulum dosyası, `gh release create`). `requirements-lock.txt` geçişli sürümleri sabitler.
+- **Veri yalıtımı:** `utils.get_user_data_dir()` (`FAALIYETTAKIP_HOME` ile geçici klasör) — testler ve deneme gerçek `faaliyetler.db`'ye dokunmaz (`tests/conftest.py`).
+- **Doğrulandı (yerel):** iki derleme aynı exe özetini verdi; exe ve sessiz kurulum + kaldırıcı bu makinede başarılı; 55 test + ruff yeşil. **Doğrulanmadı:** CI özetinin yerelle aynı olması, gerçek Release ve güncelleme zinciri (henüz etiket atılmadı).
+- Sayfalar: [[exe-dagitim-rehberi]], [[surum-yayinlama]], [[guncelleme-sistemi]].
+
+---
+
 ## [2026-10-31] UPDATE | Native title bar, tema sabitleme, grid düzeltmesi, açılış optimizasyonu
 
 - **Native title bar:** `FramelessWindowHint` ve `qml/components/TitleBar.qml` kaldırıldı.

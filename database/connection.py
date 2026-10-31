@@ -1,32 +1,14 @@
 # database/connection.py
 import sqlite3
 import os
-import sys
 from contextlib import contextmanager
-from constants import DB_FILENAME, DATA_DIR_NAME
+from constants import DB_FILENAME
+from utils import get_user_data_dir
 from logger_setup import logger
 
 def get_db_path():
     """İşletim sistemine uyumlu veritabanı yolunu döndürür."""
-    # 2. Standart Kullanıcı Yolu (AppData veya Home)
-    if sys.platform == "win32":
-        app_data_path = os.environ.get('LOCALAPPDATA')
-        if app_data_path:
-            db_dir = os.path.join(app_data_path, DATA_DIR_NAME)
-        else:
-            # Alternatif bir yol (eğer LOCALAPPDATA yoksa)
-            home_path = os.path.expanduser("~")
-            db_dir = os.path.join(home_path, DATA_DIR_NAME)
-    else:
-        # macOS ve Linux için
-        home_path = os.path.expanduser("~")
-        db_dir = os.path.join(home_path, ".config", DATA_DIR_NAME)
-
-    # Klasörün var olduğundan emin ol
-    if not os.path.exists(db_dir):
-        os.makedirs(db_dir, exist_ok=True)
-        
-    return os.path.join(db_dir, DB_FILENAME)
+    return os.path.join(get_user_data_dir(), DB_FILENAME)
 
 DB_PATH = get_db_path()
 

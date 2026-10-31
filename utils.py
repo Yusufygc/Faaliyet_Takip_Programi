@@ -18,6 +18,28 @@ def get_resource_path(relative_path):
 
 
 
+HOME_ENV = "FAALIYETTAKIP_HOME"
+
+
+def get_user_data_dir():
+    """Kullanıcı verisi klasörü (veritabanı, günlük, güncelleme tercihleri); yoksa oluşturur.
+
+    `FAALIYETTAKIP_HOME` ortam değişkeni varsa onu kullanır (testler ve derleme sonrası
+    deneme gerçek kullanıcı verisine dokunmasın diye)."""
+    from constants import DATA_DIR_NAME
+
+    override = os.environ.get(HOME_ENV, "").strip()
+    if override:
+        data_dir = override
+    elif sys.platform == "win32":
+        base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+        data_dir = os.path.join(base, DATA_DIR_NAME)
+    else:
+        data_dir = os.path.join(os.path.expanduser("~"), ".config", DATA_DIR_NAME)
+    os.makedirs(data_dir, exist_ok=True)
+    return data_dir
+
+
 def is_valid_yyyymm(date_str):
     """YYYY-MM veya YYYY-MM-DD formatını doğrular."""
     for fmt in ("%Y-%m-%d", "%Y-%m"):

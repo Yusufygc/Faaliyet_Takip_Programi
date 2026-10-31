@@ -5,7 +5,7 @@ from PySide6.QtCore import (
     QAbstractListModel, Qt, QModelIndex, QByteArray
 )
 from database.plan_repository import PlanRepository
-from models import Plan, Folder
+from models import Plan
 from logger_setup import logger
 
 MONTH_NAMES = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
