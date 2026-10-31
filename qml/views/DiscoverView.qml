@@ -640,7 +640,7 @@ Rectangle {
     ConfirmationModal {
         id: adultConfirm
         title: "Yetişkin İçerik"
-        message: "+18 içerik açılırsa Keşfet'te porno/hentai gibi yetişkinlere yönelik içerikler de listelenebilir. Göstermek istiyor musunuz?"
+        message: "+18 içerik açılırsa Keşfet'te yetişkinlere yönelik içerikler de listelenebilir. Göstermek istiyor musunuz?"
         confirmText: "Göster"
         cancelText: "Vazgeç"
         isDanger: false

@@ -6,6 +6,12 @@ Bağlantılar: [[index]] | [[Rules]]
 
 ---
 
+## [2026-10-31] UPDATE | v2.1.1: +18 onay penceresi metni sadeleştirildi
+
+- Onay penceresi artık açık terimler (porno/hentai) yazmıyor: "+18 içerik açılırsa Keşfet'te yetişkinlere yönelik içerikler de listelenebilir. Göstermek istiyor musunuz?" (`DiscoverView.qml`). Süzme davranışı değişmedi.
+
+---
+
 ## [2026-10-31] UPDATE | v2.1.0 yayınlandı; CI `pip-audit` bulguları bilerek açık bırakıldı
 
 - `tools/release.py 2.1.0` -> `chore(release): v2.1.0` + `v2.1.0` etiketi. Release iş akışı yeşil: ruff + 114 test, **kararlı exe özeti CI'da yerelle aynı** (`3fba5e9b…`, kapı geçti), `FaaliyetTakip-Setup-2.1.0.exe` + `.sha256` GitHub Release'e yüklendi.
