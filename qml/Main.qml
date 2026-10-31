@@ -73,6 +73,14 @@ ApplicationWindow {
         onActivated: sidebar.activeIndex = 5
     }
 
+    // Sol menüdeki seçim (tıklama, Ctrl+1..6, "Ayarları Aç" vb.) sayfa yığınını her zaman izler
+    Connections {
+        target: sidebar
+        function onActiveIndexChanged() {
+            viewStack.currentIndex = sidebar.activeIndex
+        }
+    }
+
     // --- Ana Düzen: Sol Menü + Sayfa İçerik Alanı ---
     RowLayout {
         anchors.fill: parent
@@ -93,7 +101,7 @@ ApplicationWindow {
             id: viewStack
             Layout.fillWidth: true
             Layout.fillHeight: true
-            currentIndex: sidebar.activeIndex
+            currentIndex: 0  // sidebar.activeIndex ile Connections üzerinden eşlenir (bağlama, ilk imperatif atamada bozulurdu)
 
             // 0: Faaliyetler Listesi
             ActivityListView {
@@ -247,6 +255,13 @@ ApplicationWindow {
 
     Connections {
         target: discoverBridge
+        function onNotification(type, title, msg) {
+            globalToast.show(type, title, msg)
+        }
+        function onPlanAdded() {
+            planBridge.loadFolders()
+            planBridge.loadPlans()
+        }
         function onErrorOccurred(err) {
             globalToast.show("warning", "Bilgi", err)
         }

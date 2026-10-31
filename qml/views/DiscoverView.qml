@@ -27,6 +27,7 @@ Rectangle {
 
         // --- 1. Üst Başlık & Rastgele Butonu ---
         Item {
+            id: headerItem
             width: parent.width
             height: 42
 
@@ -63,8 +64,14 @@ Rectangle {
             }
         }
 
-        // --- 2. Kategori Sekmeleri (Vektör İkonlu Film, Dizi, Oyun, Kitap) ---
-        Row {
+        // --- 2. Kategori Sekmeleri (Film, Dizi, Oyun, Kitap) + Arama ---
+        Item {
+            id: tabsArea
+            width: parent.width
+            height: 42
+
+          Row {
+            id: tabsRow
             spacing: 10
 
             Repeater {
@@ -117,26 +124,49 @@ Rectangle {
             }
         }
 
-        // --- 3. Filtre Çubuğu (Dönem, Tür & Türkçe Filtresi) ---
+          CustomTextField {
+              id: searchInput
+              anchors.right: parent.right
+              width: Math.max(200, Math.min(360, tabsArea.width - tabsRow.width - 24))
+              placeholderText: "Başlık ara (" + discoverBridge.activeCategory + ")..."
+              icon: Icons.search
+              onTextEdited: function(txt) { searchDebounce.restart() }
+              onAccepted: discoverBridge.setSearchQuery(text)
+          }
+
+          Timer {
+              id: searchDebounce
+              interval: 450
+              onTriggered: discoverBridge.setSearchQuery(searchInput.text)
+          }
+        }
+
+        // --- 3. Filtre Çubuğu (Dönem, Tür, Türkçe/Platform, Sırala, En düşük puan) ---
         Rectangle {
+            id: filterBar
             width: parent.width
-            height: 56
+            height: filterFlow.implicitHeight + 16
             radius: Theme.radiusLg
             color: Theme.bgCard
             border.color: Theme.borderSubtle
             border.width: 1
 
-            Row {
-                anchors.fill: parent
-                anchors.margins: 8
+            Flow {
+                id: filterFlow
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
                 anchors.leftMargin: 16
                 anchors.rightMargin: 16
-                spacing: 16
+                spacing: 12
+                // Arama sırasında dönem/tür/Türkçe filtreleri uygulanmaz
+                readonly property bool browsing: discoverBridge.searchQuery === ""
 
                 // Dönem
                 Row {
                     spacing: 8
-                    anchors.verticalCenter: parent.verticalCenter
+                    enabled: filterFlow.browsing
+                    opacity: enabled ? 1 : 0.45
 
                     Text {
                         text: "Dönem:"
@@ -148,7 +178,7 @@ Rectangle {
 
                     CustomComboBox {
                         id: periodCombo
-                        width: 210
+                        width: 180
                         textRole: "name"
                         model: discoverBridge.periods
                         // Kategori değişince dönem listesi değişir: seçili öğe köprüdeki etkin dönemle eşleşir
@@ -165,10 +195,11 @@ Rectangle {
                     }
                 }
 
-                // Tür Filtresi
+                // Tür
                 Row {
                     spacing: 8
-                    anchors.verticalCenter: parent.verticalCenter
+                    enabled: filterFlow.browsing
+                    opacity: enabled ? 1 : 0.45
 
                     Text {
                         text: "Tür:"
@@ -178,32 +209,166 @@ Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
-                    CustomComboBox {
-                        id: genreCombo
-                        width: 160
-                        model: discoverBridge.availableGenres
-                        onActivated: discoverBridge.setGenre(currentText)
+                    GenreSelector {
+                        id: genreSelector
+                        width: 170
+                        genres: discoverBridge.availableGenres
+                        selected: discoverBridge.activeGenres
+                        mode: discoverBridge.genreMode
+                        onSelectionRequested: function(names) { discoverBridge.setGenres(names) }
+                        onModeRequested: function(mode) { discoverBridge.setGenreMode(mode) }
                     }
                 }
 
-                // Türkçe Yapımlar Filtresi (Şık CustomCheckBox)
+                // Anime (yalnızca Film/Dizi): Animasyon + Japonca orijinal dil
+                CustomCheckBox {
+                    id: animeCheck
+                    text: "Anime"
+                    height: 42
+                    visible: discoverBridge.activeCategory === "Film" || discoverBridge.activeCategory === "Dizi"
+                    enabled: filterFlow.browsing
+                    opacity: enabled ? 1 : 0.45
+                    onToggled: function(isChecked) { discoverBridge.setAnime(isChecked) }
+                }
+
+                Binding { target: animeCheck; property: "checked"; value: discoverBridge.anime }
+
+                // Yıl (onluk): tarih bazlı dönemlerde, Sana Özel'de ve aramada uygulanmaz
+                Row {
+                    spacing: 8
+                    enabled: discoverBridge.yearFilterEnabled
+                    opacity: enabled ? 1 : 0.45
+
+                    Text {
+                        text: "Yıl:"
+                        font.pixelSize: Theme.fontSm
+                        font.bold: true
+                        color: Theme.textSecondary
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    CustomComboBox {
+                        id: decadeCombo
+                        width: 112
+                        model: discoverBridge.decades
+                        currentIndex: Math.max(0, discoverBridge.decades.indexOf(discoverBridge.decade))
+                        onActivated: discoverBridge.setDecade(currentText)
+                        ToolTip.visible: !discoverBridge.yearFilterEnabled && hovered
+                        ToolTip.text: "Bu dönemde yıl aralığı kendiliğinden belirlenir"
+                    }
+                }
+
+                // Türkçe Yapımlar Filtresi (Film, Dizi, Kitap)
                 CustomCheckBox {
                     id: trCheck
                     text: "TR Türkçe Yapımlar"
-                    anchors.verticalCenter: parent.verticalCenter
+                    height: 42
                     visible: discoverBridge.activeCategory !== "Oyun"
+                    enabled: filterFlow.browsing
+                    opacity: enabled ? 1 : 0.45
                     onToggled: function(isChecked) {
                         discoverBridge.setTurkishOnly(isChecked)
                     }
                 }
 
-                Item { width: 1; height: 1 }
+                // Platform (yalnızca Oyun)
+                Row {
+                    spacing: 8
+                    visible: discoverBridge.activeCategory === "Oyun"
+                    enabled: filterFlow.browsing
+                    opacity: enabled ? 1 : 0.45
 
-                CustomButton {
-                    text: "Yenile"
+                    Text {
+                        text: "Platform:"
+                        font.pixelSize: Theme.fontSm
+                        font.bold: true
+                        color: Theme.textSecondary
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    CustomComboBox {
+                        width: 150
+                        model: discoverBridge.platforms
+                        onActivated: discoverBridge.setPlatform(currentText)
+                    }
+                }
+
+                // Sırala (yüklenen sonuçlar üzerinde)
+                Row {
+                    spacing: 8
+
+                    Text {
+                        text: "Sırala:"
+                        font.pixelSize: Theme.fontSm
+                        font.bold: true
+                        color: Theme.textSecondary
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    CustomComboBox {
+                        id: sortCombo
+                        width: 140
+                        textRole: "name"
+                        readonly property var options: [
+                            { "key": "default", "name": "Varsayılan" },
+                            { "key": "rating",  "name": "Puan (yüksek)" },
+                            { "key": "year",    "name": "Yıl (yeni)" },
+                            { "key": "title",   "name": "Ada göre (A-Z)" }
+                        ]
+                        model: options
+                        onActivated: discoverBridge.setSortMode(options[currentIndex].key)
+                    }
+                }
+
+                // En düşük puan (yüklenen sonuçlar üzerinde)
+                Row {
+                    spacing: 8
+
+                    Text {
+                        text: "Min puan:"
+                        font.pixelSize: Theme.fontSm
+                        font.bold: true
+                        color: Theme.textSecondary
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    CustomComboBox {
+                        id: minRatingCombo
+                        width: 100
+                        textRole: "name"
+                        readonly property var options: [
+                            { "value": 0, "name": "Hepsi" },
+                            { "value": 6, "name": "6 ve üzeri" },
+                            { "value": 7, "name": "7 ve üzeri" },
+                            { "value": 8, "name": "8 ve üzeri" }
+                        ]
+                        model: options
+                        onActivated: discoverBridge.setMinRating(options[currentIndex].value)
+                    }
+                }
+
+                // +18 (porno/hentai) içerik anahtarı: kapalıyken her yerde süzülür; açmak onay ister
+                CustomCheckBox {
+                    id: adultCheck
+                    text: "+18 içerik"
+                    height: 42
+                    onToggled: function(isChecked) {
+                        if (isChecked) {
+                            adultCheck.checked = false   // onaylanana kadar kapalı kalır
+                            adultConfirm.open()
+                        } else {
+                            discoverBridge.setShowAdult(false)
+                        }
+                    }
+                }
+
+                Binding { target: adultCheck; property: "checked"; value: discoverBridge.showAdult }
+
+                IconButton {
+                    size: 42
+                    iconSize: 15
                     icon: Icons.refresh
-                    variant: "secondary"
-                    anchors.verticalCenter: parent.verticalCenter
+                    tip: "Yenile (önbelleği atlayıp yeniden çek)"
                     onClicked: discoverBridge.refresh()
                 }
             }
@@ -212,7 +377,7 @@ Rectangle {
         // --- 4. Medya Kartları Grid Alanı ---
         Item {
             width: parent.width
-            height: parent.height - 200
+            height: parent.height - headerItem.height - tabsArea.height - filterBar.height - 3 * parent.spacing
             clip: true
 
             BusyIndicator {
@@ -229,7 +394,9 @@ Rectangle {
                 title: discoverBridge.missingKey !== "" ? (discoverBridge.missingKey + " Anahtarı Eksik") : "Sonuç Bulunamadı"
                 description: discoverBridge.missingKey !== ""
                     ? ("Bu kategori için " + discoverBridge.missingKey + " API anahtarı gerekiyor. Ayarlar sayfasındaki API Anahtarları bölümünden girebilirsiniz.")
-                    : "Seçtiğiniz kriterlere uygun içerik bulunamadı. Filtreleri değiştirmeyi ya da internet bağlantınızı kontrol etmeyi deneyin."
+                    : (discoverBridge.emptyHint !== ""
+                        ? discoverBridge.emptyHint
+                        : "Seçtiğiniz kriterlere uygun içerik bulunamadı. Filtreleri değiştirmeyi (en düşük puanı düşürmeyi, gizlenenleri göstermeyi) ya da internet bağlantınızı kontrol etmeyi deneyin.")
                 actionText: discoverBridge.missingKey !== "" ? "Ayarları Aç" : "Yenile"
                 onActionClicked: {
                     if (discoverBridge.missingKey !== "") root.openSettingsRequested()
@@ -248,6 +415,12 @@ Rectangle {
                 cellWidth: Math.floor(width / Math.max(1, Math.floor(width / minCellWidth)))
                 cellHeight: Math.round((cellWidth - cardGap) * 1.5) + 132 + cardGap
                 model: discoverBridge.items
+
+                // Sona yaklaşınca sonraki sayfayı otomatik yükle (alttaki düğme yedek olarak kalır)
+                onAtYEndChanged: {
+                    if (atYEnd && count > 0 && discoverBridge.hasMore && !discoverBridge.isLoadingMore && !discoverBridge.isLoading)
+                        discoverBridge.loadMore()
+                }
 
                 footer: Item {
                     width: discoverGrid.width
@@ -331,6 +504,20 @@ Rectangle {
                                 anchors.margins: 8
                                 text: modelData.category
                                 badgeColor: Theme.categoryColor(modelData.category)
+                                filled: true
+                            }
+
+                            // İlgilenmiyorum (afişin sağ altı)
+                            IconButton {
+                                anchors.bottom: parent.bottom
+                                anchors.right: parent.right
+                                anchors.margins: 8
+                                size: 30
+                                iconSize: 12
+                                overlay: true
+                                icon: Icons.eye_slash
+                                tip: "İlgilenmiyorum (öneriden gizle)"
+                                onClicked: discoverBridge.hideItem(modelData.category, modelData.id, modelData.title)
                             }
 
                             // Zaten Ekli Rozeti (afişin sol altı)
@@ -396,7 +583,7 @@ Rectangle {
 
                             Text {
                                 text: modelData.overview || "Açıklama bulunmuyor."
-                                font.pixelSize: Theme.fontXs - 1
+                                font.pixelSize: Theme.fontXs
                                 font.family: Theme.fontFamily
                                 color: Theme.textSecondary
                                 wrapMode: Text.WordWrap
@@ -409,13 +596,26 @@ Rectangle {
                             Item { width: 1; height: 1 }
 
                             // Faaliyetlerime Ekle Butonu
-                            CustomButton {
-                                text: card.added ? "Tekrar Ekle" : "Faaliyetlerime Ekle"
-                                icon: Icons.add
-                                variant: card.added ? "secondary" : "primary"
+                            Row {
+                                spacing: 6
                                 width: parent.width - 20
-                                fontSize: Theme.fontXs
-                                onClicked: root.handleQuickAdd(modelData.category, modelData.title, modelData.rating)
+
+                                CustomButton {
+                                    text: card.added ? "Tekrar Ekle" : "Faaliyetlerime Ekle"
+                                    icon: Icons.add
+                                    variant: card.added ? "secondary" : "primary"
+                                    width: parent.width - 36 - 6
+                                    fontSize: Theme.fontXs
+                                    onClicked: root.handleQuickAdd(modelData.category, modelData.title, modelData.rating)
+                                }
+
+                                IconButton {
+                                    size: 36
+                                    icon: Icons.bookmark
+                                    tip: "Plana ekle (Hedefler > Keşfet Listem)"
+                                    accent: Theme.accent
+                                    onClicked: discoverBridge.addToPlans(modelData.category, modelData.title)
+                                }
                             }
                         }
                     }
@@ -437,9 +637,21 @@ Rectangle {
         }
     }
 
+    ConfirmationModal {
+        id: adultConfirm
+        title: "Yetişkin İçerik"
+        message: "+18 içerik açılırsa Keşfet'te porno/hentai gibi yetişkinlere yönelik içerikler de listelenebilir. Göstermek istiyor musunuz?"
+        confirmText: "Göster"
+        cancelText: "Vazgeç"
+        isDanger: false
+        onConfirmed: discoverBridge.setShowAdult(true)
+    }
+
     // ✨ Rastgele Öneri Modalı ✨
     RandomPickModal {
         id: randomPickModal
+        onPlanRequested: function(cat, title) { discoverBridge.addToPlans(cat, title) }
+        onHideRequested: function(cat, itemId, title) { discoverBridge.hideItem(cat, itemId, title) }
         onAddRequested: function(cat, title, rat) {
             root.handleQuickAdd(cat, title, rat)
         }
@@ -448,6 +660,8 @@ Rectangle {
     // 🔎 İçerik Önizleme Modalı
     MediaPreviewModal {
         id: previewModal
+        onPlanRequested: function(cat, title) { discoverBridge.addToPlans(cat, title) }
+        onHideRequested: function(cat, itemId, title) { discoverBridge.hideItem(cat, itemId, title) }
         onAddRequested: function(cat, title, rat) {
             root.handleQuickAdd(cat, title, rat)
         }

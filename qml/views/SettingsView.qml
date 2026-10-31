@@ -150,7 +150,7 @@ Rectangle {
                                         Text {
                                             text: "✕"
                                             font.pixelSize: 11
-                                            color: delTypeHover.containsMouse ? Theme.danger : Theme.textMuted
+                                            color: delTypeHover.containsMouse ? Theme.dangerText : Theme.textMuted
                                             anchors.verticalCenter: parent.verticalCenter
 
                                             MouseArea {
@@ -274,7 +274,7 @@ Rectangle {
                                     text: "RAWG — Video Oyunları"
                                     font.pixelSize: Theme.fontSm
                                     font.bold: true
-                                    color: Theme.success
+                                    color: Theme.successText
                                 }
                                 Icon {
                                     visible: settingsBridge.hasRawgKey
@@ -375,6 +375,60 @@ Rectangle {
                             checked: updateBridge.checkOnStartup
                             onToggled: function(isChecked) { updateBridge.setCheckOnStartup(isChecked) }
                         }
+                    }
+                }
+            }
+
+            // --- 4. BÖLÜM: Keşfet'te gizlenen öneriler ---
+            Rectangle {
+                width: parent.width
+                height: hiddenCol.implicitHeight + 32
+                radius: Theme.radiusLg
+                color: Theme.bgCard
+                border.color: Theme.borderSubtle
+                border.width: 1
+
+                Column {
+                    id: hiddenCol
+                    anchors.fill: parent
+                    anchors.margins: 16
+                    spacing: 12
+
+                    Row {
+                        spacing: 8
+                        Icon {
+                            name: Icons.eye_slash
+                            size: 16
+                            color: Theme.accentText
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Text {
+                            text: "Gizlenen Öneriler"
+                            font.pixelSize: Theme.fontMd
+                            font.bold: true
+                            font.family: Theme.fontFamily
+                            color: Theme.textPrimary
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+
+                    Text {
+                        width: parent.width
+                        text: discoverBridge.hiddenCount > 0
+                            ? ("Keşfet'te \"İlgilenmiyorum\" dediğin " + discoverBridge.hiddenCount + " içerik öneri listelerinde gösterilmiyor.")
+                            : "Keşfet'te \"İlgilenmiyorum\" dediğin içerik yok."
+                        font.pixelSize: Theme.fontSm
+                        font.family: Theme.fontFamily
+                        color: Theme.textSecondary
+                        wrapMode: Text.WordWrap
+                    }
+
+                    CustomButton {
+                        text: "Tümünü Yeniden Göster"
+                        icon: Icons.refresh
+                        variant: "secondary"
+                        enabled: discoverBridge.hiddenCount > 0
+                        onClicked: discoverBridge.clearHidden()
                     }
                 }
             }

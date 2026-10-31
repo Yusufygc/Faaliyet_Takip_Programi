@@ -53,6 +53,13 @@ QtObject {
     readonly property string course: "\uf19d"          // graduation-cap
     readonly property string city: "\uf3c5"            // location-dot
     
+    // — Keşfet eylemleri —
+    readonly property string eye_slash: "\uf070"       // eye-slash (ilgilenmiyorum)
+    readonly property string bookmark: "\uf02e"        // bookmark (plana ekle)
+    readonly property string external: "\uf35d"        // arrow-up-right-from-square (dış bağlantı)
+    readonly property string play: "\uf04b"           // play (fragman)
+    readonly property string sort: "\uf0dc"           // sort
+
     // — Oklar & Sayfalama —
     readonly property string arrow_left: "\uf060"      // arrow-left
     readonly property string arrow_right: "\uf061"     // arrow-right

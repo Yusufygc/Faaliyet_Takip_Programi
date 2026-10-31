@@ -38,7 +38,7 @@ Rectangle {
             font.pixelSize: root.fontSize
             font.bold: true
             font.family: Theme.fontFamily
-            color: root.filled ? "#FFFFFF" : root.badgeColor
+            color: root.filled ? Theme.textOnFilled(root.badgeColor) : Theme.readableOn(root.badgeColor)
             anchors.verticalCenter: parent.verticalCenter
         }
     }

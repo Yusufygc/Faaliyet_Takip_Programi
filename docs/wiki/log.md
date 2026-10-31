@@ -6,6 +6,45 @@ Bağlantılar: [[index]] | [[Rules]]
 
 ---
 
+## [2026-10-31] UPDATE | QA turu: gerçek arayüz girdisiyle sınama, 3 düzeltme
+
+Arayüz QTest sentetik fare/klavye girdisiyle (offscreen, geçici veri klasörü) 46 senaryoda sınandı: gezinme, Faaliyetler CRUD (form, silme onayı), arama/filtre/sayfalama, İstatistikler (PDF), Hedefler, Karşılaştır, Keşfet (sekmeler, çoklu tür, Anime, Yıl, +18 onayı, arama, gizle, plana ekle, önizleme, rastgele, Sana Özel, sonsuz kaydırma), Ayarlar (tema, tür, güncelleme).
+- **Düzeltildi:** sol menüye bir kez tıklandıktan sonra `Ctrl+1..6` kısayolları sayfayı değiştirmiyordu (`currentIndex: sidebar.activeIndex` bağlaması `onNavigate` içindeki atamayla bozuluyordu) → `Connections { onActiveIndexChanged }` ile her zaman eşlenir.
+- **Düzeltildi:** depoda hiç yayın yokken "Şimdi Denetle" `HTTP 404` hatası gösteriyordu → 404 "henüz yayın yok" sayılır, "Güncelsiniz" gösterilir.
+- **Düzeltildi:** dar pencerede (1060 px) Keşfet filtre çubuğu 3 satıra çıkıyordu → daha dar kutular, "Yenile" yalnızca ikon.
+
+---
+
+## [2026-10-31] UPDATE | Keşfet: çoklu tür, zengin listeler, Anime/Yıl filtreleri ve +18 anahtarı
+
+- **Çoklu tür seçici** (`GenreSelector.qml`: çip listesi + "Hepsini içersin / Herhangi biri"), genişletilmiş tür listeleri, **Anime** çipi (Film/Dizi) ve **onluk Yıl** filtresi (tarih bazlı dönemlerde pasif).
+- **+18 (porno/hentai) anahtarı:** varsayılan kapalı, onaylı açılır, kalıcı; liste/arama/Sana Özel/Rastgele'de süzülür (sorgu düzeyi dışlama + öğe düzeyi `adult` bayrağı, `services/content_filter.py`).
+- Mimari: `DiscoverFilters` (`services/discover_filters.py`), `_TmdbService` (film+dizi ortak gövde, tür/yıl seçiliyken `discover`), `ApiService.get_recommendations(category, period, genres, page, tr, filters)`; `DiscoverBridge` yeni durumlar (`activeGenres`, `genreMode`, `anime`, `decade`, `showAdult`) ve önbellek anahtarı genişletildi.
+- Ayrıntı ve sınırlar: [[api_entegrasyonlari]]. Testler: `tests/test_content_filter.py`, `tests/test_discover_services.py`, `tests/test_discover_bridge.py` (112 test).
+
+---
+
+## [2026-10-31] UPDATE | Keşfet: arama, plana ekle, gizle, sana özel, yayın sağlayıcı/fragman, sırala/filtre
+
+- **Arama** (kategori içinde başlık/yazar), **Plana ekle** (Hedefler > "Keşfet Listem", tekrar eklemez), **İlgilenmiyorum** (kalıcı gizleme; Ayarlar > Gizlenen Öneriler'den geri alınır),
+  **Sana Özel** dönemi (yüksek puanlı faaliyetlere göre; Film/Dizi/Oyun), önizlemede **Nerede izlenir** + **Fragmanı İzle** / **Resmi Site** / **Open Library'de Aç**, oyunda **satış noktaları**.
+- **Sırala** (varsayılan, puan, yıl, ad) ve **En düşük puan** yüklenen sonuçlar üzerinde (istemci tarafı, önbelleği bozmaz); oyunlarda **Platform** filtresi (API'ye gider); `GridView` sonuna gelince **otomatik sonraki sayfa**;
+  filtre çubuğu `Flow` (dar pencerede satır kırar).
+- Mimari: `DiscoverBridge` yeniden düzenlendi (`FetchRecommendationsWorker` artık bir `fetch_fn` çalıştırır; önbellek anahtarı sorgu + platform içerir); `database/hidden_repository.py`, `utils.norm_key`, `ActivityRepository.get_top_titles`, `IconButton.qml`.
+- Detaylar ve API notları: [[api_entegrasyonlari]]. Testler: `tests/test_discover_bridge.py`, `tests/test_discover_services.py`.
+
+---
+
+## [2026-10-31] UPDATE | Tema duyarlı yazı renkleri (açık/koyu tema okunabilirliği)
+
+- `Theme.qml`: `textMuted` kontrastı yükseltildi (koyu `#8FA0B8`, açık `#5B6B80`; WCAG ≥ 4.5:1); okunabilir vurgu metin renkleri eklendi (`warningText`, `successText`, `dangerText`, `accentText`, `infoText`: açık temada koyu, koyu temada parlak ton);
+  `readableOn(renk)` (yarı saydam zemin üstü yazı) ve `textOnFilled(renk)` (opak zemin üstü yazı, luminance'a göre koyu/beyaz) işlevleri.
+- `Badge.qml`: yazı rengi artık tema duyarlı (önceden ham `badgeColor`: açık temada sarı/yeşil/gri rozetler okunmuyordu). Poster üstündeki kategori rozetleri (`Keşfet`, `Faaliyetler` grid) `filled` (opak, parlak).
+- Metin olarak kullanılan `Theme.warning/success/danger/accent` kullanımları `*Text` tonlarına çevrildi; yıldız glifleri (dekoratif) ve opak koyu rozet üstü yıldızlar eski renkte kaldı.
+- Önizleme penceresi ayrıntı satırları: etiket `textSecondary`, değer `textPrimary`, yazı 13 px (önceden 11 px muted). Keşfet kart açıklaması 11 px.
+
+---
+
 ## [2026-10-31] UPDATE | Keşfet sayfası hata düzeltmeleri ve iyileştirmeleri
 
 - **Çift kayıt:** "Faaliyetlerime Ekle" artık kaydı doğrudan eklemiyor; yalnızca önceden doldurulmuş ekleme formunu açıyor (kayıt formdan, yerel tarihle yapılır). Önceden hem DB'ye ekleniyor hem form açılıyordu; ayrıca `toISOString` UTC tarihi yüzünden 00:00-03:00 arası bir gün geri tarih yazılıyordu.

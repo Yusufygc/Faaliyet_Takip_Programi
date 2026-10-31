@@ -366,7 +366,7 @@ Rectangle {
                                         text: scoreBadge
                                         font.pixelSize: Theme.fontSm
                                         font.bold: true
-                                        color: activityRating > 0 ? Theme.warning : Theme.textMuted
+                                        color: activityRating > 0 ? Theme.warningText : Theme.textMuted
                                     }
                                 }
                             }
@@ -554,6 +554,7 @@ Rectangle {
                                 anchors.margins: 8
                                 text: activityType
                                 badgeColor: typeColor
+                                filled: true
                             }
 
                             // Puan Rozeti (Sağ Üst)

@@ -181,7 +181,7 @@ Rectangle {
                 visible: text !== ""
                 font.pixelSize: Theme.fontSm
                 font.bold: true
-                color: Theme.danger
+                color: Theme.dangerText
             }
 
             // Form Satırı 1: Tür & Tarih

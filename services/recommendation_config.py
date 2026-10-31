@@ -49,6 +49,11 @@ PERIODS = {
         "name": "Yakında Gelecekler",
         "description": "Yakında çıkacak beklenen içerikler",
         "type": "upcoming"
+    },
+    "for_you": {
+        "name": "Sana Özel",
+        "description": "Yüksek puan verdiklerine göre öneriler",
+        "type": "personal"
     }
 }
 
@@ -65,10 +70,11 @@ PERIOD_NAME_OVERRIDES = {
     },
 }
 # Anlamlı sonuç vermeyen dönemler kategori seçicisinden çıkarılır
-PERIOD_EXCLUDED = {"Kitap": {"upcoming"}}
+PERIOD_EXCLUDED = {"Kitap": {"upcoming", "for_you"}}
 
 # Period key listesi (UI için sıralı)
 PERIOD_ORDER = [
+    "for_you",
     "this_month",
     "new_releases",
     "all_time_best",
@@ -83,73 +89,115 @@ PERIOD_ORDER = [
 # TÜR / KATEGORİ TANIMLARI
 # ============================================================================
 
-# TMDB Film Türleri
+# TMDB Film Türleri (Tümü yok: boş seçim = hepsi; çoklu seçim VE/VEYA)
 FILM_GENRES = {
-    "Tümü": None,
     "Aksiyon": 28,
-    "Komedi": 35,
-    "Dram": 18,
-    "Korku": 27,
-    "Bilim Kurgu": 878,
-    "Romantik": 10749,
+    "Macera": 12,
     "Animasyon": 16,
-    "Gerilim": 53,
+    "Komedi": 35,
     "Suç": 80,
     "Belgesel": 99,
-    "Fantezi": 14,
-    "Macera": 12,
+    "Dram": 18,
+    "Aile": 10751,
+    "Fantastik": 14,
+    "Tarih": 36,
+    "Korku": 27,
+    "Müzik": 10402,
+    "Gizem": 9648,
+    "Romantik": 10749,
+    "Bilim Kurgu": 878,
+    "TV Filmi": 10770,
+    "Gerilim": 53,
     "Savaş": 10752,
-    "Western": 37
+    "Vahşi Batı": 37,
 }
 
 # TMDB Dizi Türleri
 DIZI_GENRES = {
-    "Tümü": None,
     "Aksiyon & Macera": 10759,
+    "Animasyon": 16,
     "Komedi": 35,
-    "Dram": 18,
     "Suç": 80,
     "Belgesel": 99,
+    "Dram": 18,
     "Aile": 10751,
-    "Animasyon": 16,
+    "Çocuk": 10762,
     "Gizem": 9648,
+    "Reality": 10764,
     "Bilim Kurgu & Fantezi": 10765,
-    "Reality": 10764
+    "Pembe Dizi": 10766,
+    "Savaş & Politik": 10768,
+    "Vahşi Batı": 37,
 }
 
 # RAWG Oyun Türleri
 OYUN_GENRES = {
-    "Tümü": None,
     "Aksiyon": "action",
+    "Indie": "indie",
+    "Macera": "adventure",
     "RPG": "role-playing-games-rpg",
     "Strateji": "strategy",
-    "Spor": "sports",
-    "Yarış": "racing",
-    "Macera": "adventure",
-    "Bulmaca": "puzzle",
     "Shooter": "shooter",
-    "Platform": "platformer",
+    "Casual": "casual",
     "Simülasyon": "simulation",
+    "Bulmaca": "puzzle",
+    "Arcade": "arcade",
+    "Platform": "platformer",
+    "MMO": "massively-multiplayer",
+    "Yarış": "racing",
+    "Spor": "sports",
     "Dövüş": "fighting",
-    "Indie": "indie"
+    "Aile": "family",
+    "Masa Oyunu": "board-games",
+    "Kart": "card",
+    "Eğitici": "educational",
 }
 
 # Open Library Kitap Türleri (subject search)
 KITAP_GENRES = {
-    "Tümü": "fiction",
     "Dünya Klasikleri": "classic literature",
     "Gerilim": "thriller",
     "Romantik": "romance",
     "Bilim Kurgu": "science fiction",
     "Fantastik": "fantasy",
     "Korku": "horror",
+    "Macera": "adventure",
     "Tarih": "history",
     "Gizem": "mystery",
     "Polisiye": "detective fiction",
+    "Genç Yetişkin": "young adult",
+    "Çocuk": "juvenile fiction",
+    "Çizgi Roman": "comics",
     "Biyografi": "biography",
     "Felsefe": "philosophy",
     "Psikoloji": "psychology",
-    "Kişisel Gelişim": "self-help"
+    "Kişisel Gelişim": "self-help",
+    "Mutfak": "cooking",
+    "Sanat": "art",
+}
+
+# Onluk yıl filtresi (Keşfet): ad -> (başlangıç yılı, bitiş yılı); "Tümü" (None) filtre yok
+DECADES = {
+    "Tümü": None,
+    "2020'ler": (2020, 2029),
+    "2010'lar": (2010, 2019),
+    "2000'ler": (2000, 2009),
+    "1990'lar": (1990, 1999),
+    "1980'ler": (1980, 1989),
+    "1980 öncesi": (1900, 1979),
+}
+# Yıl filtresinin uygulanamadığı (kendi tarih aralığı olan / tohuma dayalı) dönem anahtarları
+DATE_BASED_PERIODS = frozenset({"this_month", "last_year", "new_releases", "upcoming", "for_you"})
+
+# RAWG platform kimlikleri (Oyun filtresi)
+OYUN_PLATFORMS = {
+    "Tümü": None,
+    "PC": 4,
+    "PlayStation 5": 187,
+    "PlayStation 4": 18,
+    "Xbox Series X/S": 186,
+    "Xbox One": 1,
+    "Nintendo Switch": 7,
 }
 
 # ============================================================================

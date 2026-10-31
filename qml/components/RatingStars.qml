@@ -64,7 +64,7 @@ Row {
         font.pixelSize: Theme.fontSm
         font.bold: true
         font.family: Theme.fontFamily
-        color: root.rating > 0 || root.hoveredRating > 0 ? Theme.warning : Theme.textMuted
+        color: root.rating > 0 || root.hoveredRating > 0 ? Theme.warningText : Theme.textMuted
         anchors.verticalCenter: parent.verticalCenter
         leftPadding: 8
     }

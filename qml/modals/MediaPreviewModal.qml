@@ -11,6 +11,8 @@ Rectangle {
     property var detailInfo: ({})
 
     signal addRequested(string category, string title, real rating)
+    signal planRequested(string category, string title)
+    signal hideRequested(string category, var itemId, string title)
 
     anchors.fill: parent
     color: Theme.bgModalOverlay
@@ -39,6 +41,8 @@ Rectangle {
         if (d.episodes) rows.push({ label: "Bölüm", value: d.episodes })
         if (d.cast) rows.push({ label: "Oyuncular", value: d.cast })
         if (d.platforms) rows.push({ label: "Platformlar", value: d.platforms })
+        if (d.providers) rows.push({ label: "Nerede izlenir", value: d.providers })
+        if (d.stores) rows.push({ label: "Satış noktaları", value: d.stores })
         if (d.author) rows.push({ label: "Yazar", value: d.author })
         if (d.publisher) rows.push({ label: "Yayınevi", value: d.publisher })
         if (d.pageCount) rows.push({ label: "Sayfa Sayısı", value: d.pageCount + " sayfa" })
@@ -264,19 +268,19 @@ Rectangle {
 
                                 Text {
                                     text: modelData.label + ":"
-                                    font.pixelSize: Theme.fontXs
+                                    font.pixelSize: Theme.fontSm
                                     font.bold: true
                                     font.family: Theme.fontFamily
-                                    color: Theme.textMuted
+                                    color: Theme.textSecondary
                                 }
 
                                 Text {
                                     text: modelData.value
-                                    font.pixelSize: Theme.fontXs
+                                    font.pixelSize: Theme.fontSm
                                     font.family: Theme.fontFamily
-                                    color: Theme.textSecondary
+                                    color: Theme.textPrimary
                                     wrapMode: Text.WordWrap
-                                    width: detailsColumn.width - 90
+                                    width: detailsColumn.width - 100
                                 }
                             }
                         }
@@ -289,6 +293,35 @@ Rectangle {
                 anchors.right: parent.right
                 spacing: 12
                 topPadding: 8
+
+                IconButton {
+                    size: 40
+                    icon: Icons.bookmark
+                    tip: "Plana ekle (Hedefler > Keşfet Listem)"
+                    accent: Theme.accent
+                    enabled: root.currentItem !== null
+                    onClicked: root.planRequested(root.currentItem.category, root.currentItem.title)
+                }
+
+                IconButton {
+                    size: 40
+                    icon: Icons.eye_slash
+                    tip: "İlgilenmiyorum (öneriden gizle)"
+                    accent: Theme.danger
+                    enabled: root.currentItem !== null
+                    onClicked: {
+                        root.hideRequested(root.currentItem.category, root.currentItem.id, root.currentItem.title)
+                        root.close()
+                    }
+                }
+
+                CustomButton {
+                    visible: !!(root.detailInfo && root.detailInfo.linkUrl)
+                    text: (root.detailInfo && root.detailInfo.linkLabel) ? root.detailInfo.linkLabel : "Bağlantı"
+                    icon: Icons.external
+                    variant: "secondary"
+                    onClicked: appBridge.openUrl(root.detailInfo.linkUrl)
+                }
 
                 CustomButton {
                     text: "Kapat"

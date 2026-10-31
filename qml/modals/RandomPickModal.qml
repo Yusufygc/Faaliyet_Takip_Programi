@@ -10,6 +10,8 @@ Rectangle {
     property var currentItem: null
 
     signal addRequested(string category, string title, real rating)
+    signal planRequested(string category, string title)
+    signal hideRequested(string category, var itemId, string title)
 
     anchors.fill: parent
     color: Theme.bgModalOverlay
@@ -223,6 +225,27 @@ Rectangle {
                 anchors.right: parent.right
                 spacing: 12
                 topPadding: 8
+
+                IconButton {
+                    size: 40
+                    icon: Icons.bookmark
+                    tip: "Plana ekle (Hedefler > Keşfet Listem)"
+                    accent: Theme.accent
+                    enabled: root.currentItem !== null
+                    onClicked: root.planRequested(root.currentItem.category, root.currentItem.title)
+                }
+
+                IconButton {
+                    size: 40
+                    icon: Icons.eye_slash
+                    tip: "İlgilenmiyorum (öneriden gizle)"
+                    accent: Theme.danger
+                    enabled: root.currentItem !== null
+                    onClicked: {
+                        root.hideRequested(root.currentItem.category, root.currentItem.id, root.currentItem.title)
+                        root.close()
+                    }
+                }
 
                 CustomButton {
                     text: "Başka Öneri Bul"

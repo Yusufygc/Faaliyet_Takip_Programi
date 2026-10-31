@@ -41,8 +41,27 @@ QtObject {
     Behavior on textPrimary { enabled: theme.animEnabled; ColorAnimation { duration: theme.animNormal; easing.type: Easing.InOutQuad } }
     property color textSecondary: isDark ? "#94A3B8" : "#475569"
     Behavior on textSecondary { enabled: theme.animEnabled; ColorAnimation { duration: theme.animNormal; easing.type: Easing.InOutQuad } }
-    property color textMuted: isDark ? "#64748B" : "#94A3B8"
+    property color textMuted: isDark ? "#8FA0B8" : "#5B6B80"
     Behavior on textMuted { enabled: theme.animEnabled; ColorAnimation { duration: theme.animNormal; easing.type: Easing.InOutQuad } }
+
+    // --- Okunabilir vurgu metin renkleri (açık zeminde koyu, koyu zeminde parlak ton) ---
+    readonly property color warningText: isDark ? "#FBBF24" : "#92400E"
+    readonly property color successText: isDark ? "#34D399" : "#047857"
+    readonly property color dangerText: isDark ? "#F87171" : "#B91C1C"
+    readonly property color accentText: isDark ? "#A78BFA" : "#6D28D9"
+    readonly property color infoText: isDark ? "#22D3EE" : "#0E7490"
+
+    // Renkli (yarı saydam) zemin üstündeki yazı için temaya uygun ton: koyu temada parlak, açık temada koyu
+    function readableOn(c) {
+        return isDark ? Qt.lighter(c, 1.35) : Qt.darker(c, 1.8)
+    }
+
+    // Dolu (opak) renkli zemin üstü yazı: açık zeminde koyu, koyu zeminde beyaz (WCAG luminance)
+    function textOnFilled(c) {
+        function ch(v) { return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }
+        var lum = 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b)
+        return lum > 0.35 ? "#0F172A" : "#FFFFFF"
+    }
 
     // --- Kenarlıklar ---
     property color borderSubtle: isDark ? "#334155" : "#E2E8F0"

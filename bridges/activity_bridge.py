@@ -8,7 +8,7 @@ from database.repository import ActivityRepository
 from database.type_repository import TypeRepository
 from services.cover_fetch_service import CoverFetchService
 from models import Activity, ActivityFilter
-from utils import is_valid_date
+from utils import is_valid_date, norm_key
 from logger_setup import logger
 
 
@@ -242,17 +242,12 @@ class ActivityBridge(QObject):
             self._current_page = 1
             self.loadActivities()
 
-    @staticmethod
-    def _norm_key(activity_type: str, name: str) -> tuple:
-        norm = lambda t: " ".join((t or "").replace("İ", "i").replace("I", "ı").casefold().split())  # noqa: E731
-        return norm(activity_type), norm(name)
-
     @Slot(str, str, result=bool)
     def hasActivity(self, name: str, activity_type: str) -> bool:
         """Aynı tür ve isimde kayıtlı faaliyet var mı (büyük/küçük harf ve Türkçe karakter duyarsız)."""
         if self._added_keys is None:
-            self._added_keys = {self._norm_key(t, n) for t, n in self._repo.get_type_name_pairs()}
-        return self._norm_key(activity_type, name) in self._added_keys
+            self._added_keys = {norm_key(t, n) for t, n in self._repo.get_type_name_pairs()}
+        return norm_key(activity_type, name) in self._added_keys
 
     @Slot(str, str, result=str)
     def getCover(self, name: str, activity_type: str) -> str:

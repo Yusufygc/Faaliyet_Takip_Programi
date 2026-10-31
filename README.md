@@ -51,7 +51,7 @@ Kişisel aktivitelerinizi (Film, Dizi, Oyun, Kitap vb.) takip etmenizi, istatist
 - **Detay Görünümü**: Kategoriye tıklayarak detaylı liste
 
 ### 🚀 Keşfet & Öneriler Sistemi
-- **Çoklu Kategori**: Film, Dizi, Oyun, Kitap önerileri
+- **Çoklu Kategori**: Film, Dizi, Oyun, Kitap önerileri; başlıkla arama, "Sana Özel" öneriler, plana ekleme, ilgilenmediklerini gizleme, nerede izlenir/fragman bilgisi, çoklu tür + anime + onluk yıl filtresi, +18 içerik anahtarı (varsayılan kapalı)
 - **Dönem Seçenekleri**:
   - 📅 Bu Ayın Trendleri
   - 🆕 Yeni Çıkanlar

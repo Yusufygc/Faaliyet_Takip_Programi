@@ -534,7 +534,7 @@ Rectangle {
                                     text: statsBridge.trendMonthlyAvg.toFixed(1) + " / Ay"
                                     font.pixelSize: Theme.fontLg
                                     font.bold: true
-                                    color: Theme.success
+                                    color: Theme.successText
                                     anchors.horizontalCenter: parent.horizontalCenter
                                 }
                             }
@@ -574,7 +574,7 @@ Rectangle {
                                     text: statsBridge.trendPeakMonthName + " (" + statsBridge.trendPeakMonthCount + " Kayıt)"
                                     font.pixelSize: Theme.fontLg
                                     font.bold: true
-                                    color: Theme.warning
+                                    color: Theme.warningText
                                     anchors.horizontalCenter: parent.horizontalCenter
                                 }
                             }

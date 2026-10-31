@@ -168,6 +168,19 @@ class ActivityRepository:
             logger.error(f"Hata (ActivityRepository.get_unique_names): {e}")
             return []
 
+    def get_top_titles(self, activity_type: str, limit: int = 3, min_rating: int = 8) -> list:
+        """Türdeki en yüksek puanlı faaliyet adları ("Sana özel" önerilerin tohumu)."""
+        sql = (
+            "SELECT name FROM activities WHERE type = ? AND rating >= ? "
+            "ORDER BY rating DESC, date DESC LIMIT ?"
+        )
+        try:
+            with get_db() as conn:
+                return [row[0] for row in conn.execute(sql, (activity_type, min_rating, limit)).fetchall()]
+        except Exception as e:
+            logger.error(f"Hata (ActivityRepository.get_top_titles): {e}")
+            return []
+
     def get_type_name_pairs(self) -> list:
         """(tür, isim) çiftlerini getirir (Keşfet'te "zaten ekli" işaretlemesi için)."""
         try:

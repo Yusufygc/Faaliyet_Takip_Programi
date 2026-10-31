@@ -158,6 +158,10 @@ def fetch_latest_release(repo: str = RELEASE_REPO, opener: Opener | None = None)
     try:
         with (opener or default_opener())(_request(url, accept="application/vnd.github+json")) as response:
             payload = json.loads(_read_limited(response, MAX_JSON_BYTES).decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:  # depoda henüz yayın yok: güncelleme de yok (hata değil)
+            return {}
+        raise UpdateError(f"Güncelleme sunucusuna ulaşılamadı: {exc}") from exc
     except (urllib.error.URLError, OSError, ValueError) as exc:
         raise UpdateError(f"Güncelleme sunucusuna ulaşılamadı: {exc}") from exc
     if not isinstance(payload, dict):

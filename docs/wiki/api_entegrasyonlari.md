@@ -86,6 +86,33 @@ Google Books anahtarsız kullanımda `429 Quota exceeded ... Queries per day` ve
 
 ---
 
+## Keşfet: çoklu tür, yıl, anime ve +18 filtresi (2026-10-31)
+
+- **Çoklu tür (`DiscoverFilters.genres`, `genre_mode`):** TMDB `with_genres` VE için `,`, VEYA için `|` (canlı: 28,878 = 5.712 film; 28|878 = çok daha fazla). RAWG `genres=a,b` sunucuda **VEYA** döner → VE için istemci tarafında oyunun `genres` listesi süzülür (VE modunda sayfa 40 oyun istenip 12'ye indirilir). Open Library: `subject:"a" subject:"b"` (VE) / `(… OR …)` (VEYA).
+  Tür listeleri genişletildi (`FILM_GENRES` 19, `DIZI_GENRES` 14, `OYUN_GENRES` 19, `KITAP_GENRES` 19); "Tümü" kalktı, boş seçim = hepsi.
+- **Anime (Film/Dizi):** `with_genres` + animasyon (16) ve `with_original_language=ja` (VEYA modunda animasyon istemci tarafında süzülür). **Onluk yıl:** TMDB `primary_release_date` (film) / `first_air_date` (dizi), RAWG `dates`, Open Library `first_publish_year:[A TO B]`.
+  Yıl yalnızca kendi tarih aralığı olmayan dönemlerde (En İyiler, Popüler, Kült, Gizli Hazineler) uygulanır; Bu Ay/Geçen Yıl/Yeni/Yakında/Sana Özel ve aramada pasiftir (`DATE_BASED_PERIODS`).
+- **TMDB dönem davranışı değişti:** tür/yıl/anime seçiliyken `/popular`, `/top_rated`, `/upcoming` uçları yerine `discover` kullanılır (eskiden tür istemcide süzülüp 20 sonuç 12'ye kesiliyordu, liste boş kalabiliyordu). "En iyiler" + filtre → `vote_average.desc` + `vote_count.gte` (film 300, dizi 100). Film/dizi servisleri artık ortak `services/_tmdb_service.py` gövdesini paylaşır.
+- **+18 (porno/hentai):** varsayılan **kapalı**, Keşfet filtre çubuğunda "+18 içerik" anahtarı (açarken onay penceresi), seçim `QSettings` `discover/showAdult` ile kalıcı. Kapalıyken:
+  - sorgu düzeyi: TMDB `include_adult=false` + `without_keywords=198385,256466,155477` (hentai, erotic, softcore; canlı doğrulandı: virgül ve boru ikisi de tamamen dışlıyor), Open Library `-subject:"erotica" -subject:"hentai" …`;
+  - öğe düzeyi (`services/content_filter.py`, her `_parse_item` `adult` bayrağı koyar; köprü `_visible_items` eler — liste, arama, Sana Özel, Rastgele aynı yoldan): TMDB `adult` bayrağı ∨ metin terimi; RAWG güçlü etiket (NSFW, hentai, …) ∨ ESRB `adults-only` ∨ (Nudity + Sexual Content ve ESRB derecesiz); Open Library konu başlıkları (`erotica`, `hentai`, …);
+  - arama terimi kendisi açık içerik istiyorsa (ör. "hentai") ve anahtar kapalıysa o aramanın tüm sonuçları işaretlenir.
+  Ana akım yapımlar işaretlenmez (testli: Sex Education, Basic Instinct, Witcher 3 vb.): `erotic*` yalnızca başlıkta, `hentai/porn*/xxx/nsfw/softcore` başlık+açıklamada aranır.
+  **Sınır:** kusursuz değil — bayraksız, etiketsiz ve başlığında terim geçmeyen bir kayıt süzülemeyebilir; süzme sonrası bir sayfa 12'den az kart gösterebilir.
+
+---
+
+## Keşfet özellikleri (2026-10-31)
+
+- **Arama:** `ApiService.search(kategori, sorgu, sayfa)` → TMDB `/search/movie|tv`, RAWG `/games?search=`, Open Library `search.json?q=`. Görseli/kapağı olmayan sonuçlar da döner; arama modunda dönem/tür/TR filtreleri uygulanmaz.
+- **Sana özel (`for_you`, tip `personal`):** kullanıcının en yüksek puanlı (≥8) 3 faaliyeti tohum. Film/Dizi: TMDB başlık araması → `/{movie|tv}/{id}/recommendations`; Oyun: RAWG araması → tohumun türleri (`/games/{id}`) → o türlerde Metacritic ≥75 listesi.
+  **Not:** RAWG `/games/{id}/suggested` ücretli plan ister (401), kullanılmaz. Kitap desteklenmez. Aynı içerik birden çok tohumda çıkarsa öne geçer; tohumlar ve kullanıcının zaten eklediği içerik çıkarılır. Tek sayfa.
+- **Detay:** TMDB `append_to_response=credits,videos,watch/providers` → TR sağlayıcıları (`providers`: Abonelik/Kiralama/Satın alma) ve YouTube fragmanı (`linkUrl`, önce Türkçe); RAWG `stores` + `website`; Open Library eser bağlantısı.
+- **Platform filtresi (Oyun):** RAWG `platforms` kimliği (`OYUN_PLATFORMS`: PC 4, PS5 187, PS4 18, Xbox Series 186, Xbox One 1, Switch 7).
+- **İlgilenmiyorum:** `hidden_discover` tablosu (kategori + API kimliği); gösterimde süzülür, ham sonuç/önbellek değişmez. **Plana ekle:** Hedefler > "Keşfet Listem" klasörü, bu yıl kapsamı, durum `planned`.
+
+---
+
 ## Öneri Periyotları
 
 `services/recommendation_config.py::PERIODS` tanımlar:

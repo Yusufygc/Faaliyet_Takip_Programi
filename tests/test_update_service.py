@@ -274,3 +274,21 @@ def test_env_variable_disables_update_check(monkeypatch: pytest.MonkeyPatch) -> 
     assert us.update_check_disabled_by_env() is True
     monkeypatch.setenv(us.NO_UPDATE_CHECK_ENV, "0")
     assert us.update_check_disabled_by_env() is False
+
+
+def test_repo_without_any_release_is_not_an_error() -> None:
+    """GitHub, hiç yayın olmayan depoda `releases/latest` için 404 döner: güncelleme yok, hata değil."""
+
+    def opener(request):
+        raise urllib.error.HTTPError(request.full_url, 404, "Not Found", {}, None)  # type: ignore[arg-type]
+
+    assert us.fetch_latest_release(REPO, opener) == {}
+    assert us.check_for_update("2.0.0", REPO, opener) is None
+
+
+def test_other_http_errors_still_surface_as_update_errors() -> None:
+    def opener(request):
+        raise urllib.error.HTTPError(request.full_url, 500, "Server Error", {}, None)  # type: ignore[arg-type]
+
+    with pytest.raises(us.UpdateError):
+        us.fetch_latest_release(REPO, opener)

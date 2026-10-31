@@ -65,7 +65,7 @@ Rectangle {
                     : updateBridge.message
                 font.pixelSize: Theme.fontSm
                 font.family: Theme.fontFamily
-                color: root.st === "error" ? Theme.warning : Theme.textSecondary
+                color: root.st === "error" ? Theme.warningText : Theme.textSecondary
                 wrapMode: Text.WordWrap
             }
 

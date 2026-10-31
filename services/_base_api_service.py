@@ -38,6 +38,9 @@ def _throttle(url: str) -> None:
         _last_request_times[host] = time.monotonic()
 
 
+_TMDB_BASE = "https://api.themoviedb.org/3"
+
+
 class _BaseApiService:
     def _get_key(self, name: str) -> str:
         try:
@@ -124,8 +127,11 @@ class _BaseApiService:
 
         raise last_exc or ApiError(f"Tüm denemeler başarısız: {url}")
 
-    def _fetch_paginated(self, url: str, params: dict, parser_fn, genre_id=None, timeout: int = 10) -> list:
-        """Retry destekli GET + sonuç parse. ApiError/RateLimitError raise edebilir."""
+    def _fetch_paginated(self, url: str, params: dict, parser_fn, genre_id=None, timeout: int = 10,
+                         require_image: bool = True, limit: int = ITEMS_PER_PAGE) -> list:
+        """Retry destekli GET + sonuç parse. ApiError/RateLimitError raise edebilir.
+
+        `require_image=False`: görseli olmayan sonuçlar da döner (arama için); `limit`: en çok kaç sonuç."""
         resp = self._request_with_retry(url, params, timeout)
 
         results = []
@@ -133,8 +139,41 @@ class _BaseApiService:
             if genre_id and genre_id not in item.get("genre_ids", []):
                 continue
             parsed = parser_fn(item)
-            if parsed.get("image"):
+            if parsed.get("image") or not require_image:
                 results.append(parsed)
-            if len(results) >= ITEMS_PER_PAGE:
+            if len(results) >= limit:
                 break
         return results
+
+    def _tmdb_personal(self, kind: str, titles: list, parse_item, per_seed_limit: int = 20) -> list:
+        """Kullanıcının sevdiği başlıklardan (tohum) TMDB önerileri: `/<kind>/<id>/recommendations`.
+
+        Aynı içerik birden çok tohumda çıkarsa öne geçer; tohumların kendisi listeye girmez."""
+        from constants import KEYRING_KEY_TMDB
+        api_key = self._get_key(KEYRING_KEY_TMDB)
+        scored: dict = {}
+        seed_ids = set()
+        for title in titles[:3]:
+            try:
+                found = self._request_with_retry(
+                    f"{_TMDB_BASE}/search/{kind}",
+                    {'api_key': api_key, 'language': 'tr-TR', 'query': title, 'page': 1},
+                ).json().get('results', [])
+                if not found:
+                    continue
+                seed_id = found[0].get('id')
+                seed_ids.add(seed_id)
+                recs = self._request_with_retry(
+                    f"{_TMDB_BASE}/{kind}/{seed_id}/recommendations",
+                    {'api_key': api_key, 'language': 'tr-TR', 'page': 1},
+                ).json().get('results', [])
+            except (ApiError, RateLimitError):
+                continue
+            for item in recs[:per_seed_limit]:
+                parsed = parse_item(item)
+                if not parsed.get('image'):
+                    continue
+                entry = scored.setdefault(parsed['id'], [parsed, 0])
+                entry[1] += 1
+        ordered = sorted(scored.values(), key=lambda e: (-e[1], -(e[0].get('rating') or 0)))
+        return [e[0] for e in ordered if e[0]['id'] not in seed_ids]

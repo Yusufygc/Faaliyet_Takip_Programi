@@ -40,6 +40,15 @@ def get_user_data_dir():
     return data_dir
 
 
+def norm_key(activity_type, name):
+    """(tür, ad) çiftini karşılaştırma anahtarına çevirir: Türkçe I/İ doğru küçülür, büyük/küçük harf ve fazla boşluk yok sayılır."""
+
+    def norm(text):
+        return " ".join((text or "").replace("İ", "i").replace("I", "ı").casefold().split())
+
+    return norm(activity_type), norm(name)
+
+
 def is_valid_yyyymm(date_str):
     """YYYY-MM veya YYYY-MM-DD formatını doğrular."""
     for fmt in ("%Y-%m-%d", "%Y-%m"):
