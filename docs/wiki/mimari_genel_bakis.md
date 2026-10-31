@@ -47,7 +47,7 @@ P001-Faaliyet_Takip_Programi/
 │   └── type_repository.py         # TypeRepository: tür yönetimi + ayarlar
 │
 ├── services/
-│   ├── api_service.py             # ApiService: TMDB, RAWG, Google Books
+│   ├── api_service.py             # ApiService: TMDB, RAWG, Open Library
 │   ├── pdf_service.py             # PDF raporu oluşturma (ReportLab)
 │   └── recommendation_config.py  # Periyot, tür ID'leri, kült listeler
 │

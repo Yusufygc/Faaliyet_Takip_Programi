@@ -159,6 +159,10 @@ ApplicationWindow {
     // Keşfet sayfasından hızlı ekleme: formu önceden doldurarak aç
     Connections {
         target: discoverLoader.item
+        function onOpenSettingsRequested() {
+            sidebar.activeIndex = 5
+            viewStack.currentIndex = 5
+        }
         function onQuickAddActivity(cat, title, rating) {
             sidebar.activeIndex = 0
             viewStack.currentIndex = 0

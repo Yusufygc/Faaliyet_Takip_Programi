@@ -24,7 +24,7 @@ class ApiService:
 | `fetch_movies(period, genre_id, page, is_turkish)` | TMDB film çekimi |
 | `fetch_series(period, genre_id, page, is_turkish)` | TMDB dizi çekimi |
 | `fetch_games(period, genre_slug, page, is_turkish)` | RAWG oyun çekimi |
-| `fetch_books(period, subject, page, is_turkish)` | Google Books çekimi |
+| `fetch_books(period, subject, page, is_turkish)` | Open Library çekimi |
 | `get_random_recommendation(category)` | Rastgele tek öneri |
 
 ### Standart Çıktı Formatı
@@ -58,7 +58,7 @@ Her `fetch_*` metodu şu yapıda dict listesi döner:
 | `FILM_GENRES` | Film türü label → TMDB genre_id mapping |
 | `DIZI_GENRES` | Dizi türü label → TMDB genre_id mapping |
 | `OYUN_GENRES` | Oyun türü label → RAWG slug mapping |
-| `KITAP_GENRES` | Kitap konusu label → Google Books subject string |
+| `KITAP_GENRES` | Kitap konusu label → Open Library subject string |
 | `CULT_MOVIE_IDS` | Kült film TMDB ID listesi |
 | `CULT_SERIES_IDS` | Kült dizi TMDB ID listesi |
 | `MIN_VOTE_COUNT` | "Gizli hazine" için minimum oy sayısı eşiği |

@@ -32,7 +32,6 @@ class SettingsBridge(QObject):
 
         self._has_tmdb_key = False
         self._has_rawg_key = False
-        self._has_google_books_key = False
 
         self._settings = QSettings()
         self._is_dark_theme = self._settings.value("appearance/isDarkTheme", True, type=bool)
@@ -54,10 +53,6 @@ class SettingsBridge(QObject):
     @Property(bool, notify=apiKeysLoaded)
     def hasRawgKey(self) -> bool:
         return self._has_rawg_key
-
-    @Property(bool, notify=apiKeysLoaded)
-    def hasGoogleBooksKey(self) -> bool:
-        return self._has_google_books_key
 
     @Property(bool, notify=themeChanged)
     def isDarkTheme(self) -> bool:
@@ -134,7 +129,6 @@ class SettingsBridge(QObject):
             import keyring
             self._has_tmdb_key = bool(keyring.get_password(SERVICE_NAME, "tmdb_api_key"))
             self._has_rawg_key = bool(keyring.get_password(SERVICE_NAME, "rawg_api_key"))
-            self._has_google_books_key = bool(keyring.get_password(SERVICE_NAME, "google_books_api_key"))
             self.apiKeysLoaded.emit()
         except Exception as e:
             logger.error(f"SettingsBridge loadApiKeys error: {e}")
@@ -151,9 +145,6 @@ class SettingsBridge(QObject):
             elif key_name == "rawg":
                 keyring.set_password(SERVICE_NAME, "rawg_api_key", key_val)
                 self._has_rawg_key = bool(key_val)
-            elif key_name == "google_books":
-                keyring.set_password(SERVICE_NAME, "google_books_api_key", key_val)
-                self._has_google_books_key = bool(key_val)
             else:
                 return False
 

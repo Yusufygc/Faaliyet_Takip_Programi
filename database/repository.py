@@ -168,6 +168,15 @@ class ActivityRepository:
             logger.error(f"Hata (ActivityRepository.get_unique_names): {e}")
             return []
 
+    def get_type_name_pairs(self) -> list:
+        """(tür, isim) çiftlerini getirir (Keşfet'te "zaten ekli" işaretlemesi için)."""
+        try:
+            with get_db() as conn:
+                return [(row[0], row[1]) for row in conn.execute("SELECT type, name FROM activities").fetchall()]
+        except Exception as e:
+            logger.error(f"Hata (ActivityRepository.get_type_name_pairs): {e}")
+            return []
+
     # --- İstatistik, Karşılaştırma ve Rapor Sorguları ---
 
     def get_stats_by_type(self, date_prefix: str = "", year_only: bool = False, ignore_dates: bool = False) -> list:

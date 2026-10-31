@@ -1,67 +1,89 @@
 # services/book_api_service.py
+"""Kitap önerileri: Open Library (https://openlibrary.org) — API anahtarı gerektirmez.
+
+Google Books anahtarsız kullanımda günlük kota hatası (429) verdiği için yerine geçti.
+Arama `search.json`, ayrıntı `works/<id>.json`, kapak `covers.openlibrary.org` üzerinden gelir."""
+import datetime
+
 from logger_setup import logger
 from services._base_api_service import _BaseApiService, ITEMS_PER_PAGE
-from services.recommendation_config import PERIODS
-from constants import KEYRING_KEY_GOOGLE_BOOKS
 from exceptions import RateLimitError, ApiError
 
-_GOOGLE_BOOKS_URL = "https://www.googleapis.com/books/v1/volumes"
+OPEN_LIBRARY_BASE = "https://openlibrary.org"
+COVER_URL = "https://covers.openlibrary.org/b/id/{cover_id}-M.jpg"
+SEARCH_FIELDS = "key,title,author_name,first_publish_year,cover_i,ratings_average,ratings_count"
+
+# Dönem -> (sıralama, ek sorgu). Open Library'de "bu ay" kavramı yok: yıl aralığına çevrilir.
+_MIN_RATINGS = 20
 
 
 class BookApiService(_BaseApiService):
 
-    def fetch(self, period, subject="fiction", page=1, is_turkish=False) -> list:
-        if not subject:
-            subject = "fiction"
+    def _period_query(self, period: str) -> tuple[str, str]:
+        """Dönem anahtarına göre (sort, ek sorgu parçası) döndürür."""
+        year = datetime.datetime.now().year
+        if period == 'this_month':
+            return "rating", f"first_publish_year:[{year} TO {year}]"
+        if period == 'last_year':
+            return "rating", f"first_publish_year:[{year - 1} TO {year - 1}]"
+        if period == 'new_releases':
+            return "rating", f"first_publish_year:[{year - 1} TO {year}]"
+        if period == 'upcoming':
+            return "new", f"first_publish_year:[{year + 1} TO {year + 2}]"
+        if period == 'cult_classics':
+            return "rating", f"first_publish_year:[* TO 1995] ratings_count:[{_MIN_RATINGS * 3} TO *]"
+        if period == 'hidden_gems':
+            return "rating", f"ratings_count:[5 TO {_MIN_RATINGS}]"
+        if period == 'must_see':
+            return "readinglog", ""
+        return "rating", f"ratings_count:[{_MIN_RATINGS} TO *]"  # all_time_best ve bilinmeyenler
 
-        period_type = PERIODS.get(period, {}).get('type', 'popular')
-        order_by = "newest" if period_type == 'new' else "relevance"
-        lang_restrict = "tr" if is_turkish else None
-        start_index = (page - 1) * ITEMS_PER_PAGE
+    def fetch(self, period, subject="fiction", page=1, is_turkish=False) -> list:
+        subject = subject or "fiction"
+        sort, extra = self._period_query(period)
+        query = f'subject:"{subject}"'
+        if extra:
+            query += f" {extra}"
+        if is_turkish:
+            query += " language:tur"
 
         params = {
-            'q': f"subject:{subject}",
-            'startIndex': start_index,
-            'maxResults': ITEMS_PER_PAGE,
-            'orderBy': order_by,
-            'printType': 'books',
+            'q': query,
+            'sort': sort,
+            'page': max(1, int(page)),
+            'limit': ITEMS_PER_PAGE,
+            'fields': SEARCH_FIELDS,
         }
-        if lang_restrict:
-            params['langRestrict'] = lang_restrict
-        api_key = self._get_key(KEYRING_KEY_GOOGLE_BOOKS)
-        if api_key:
-            params['key'] = api_key
-
         try:
-            response = self._request_with_retry(_GOOGLE_BOOKS_URL, params, timeout=15)
+            response = self._request_with_retry(f"{OPEN_LIBRARY_BASE}/search.json", params, timeout=15)
             return self._parse_response(response.json())
         except RateLimitError:
-            logger.warning("Kitap API rate limit aşıldı.")
+            logger.warning("Open Library rate limit aşıldı.")
             return []
         except ApiError as e:
-            logger.error(f"Google Books API hatası: {e}")
+            logger.error(f"Open Library API hatası: {e}")
             return []
         except Exception as e:
-            logger.error(f"Google Books API beklenmeyen hata: {e}")
+            logger.error(f"Open Library API beklenmeyen hata: {e}")
             return []
 
     def fetch_details(self, volume_id) -> dict:
+        """`volume_id`: arama sonucundaki eser anahtarı (`/works/OL...W`)."""
+        key = str(volume_id or "")
+        if not key.startswith("/works/"):
+            return {}
         try:
-            params = {}
-            api_key = self._get_key(KEYRING_KEY_GOOGLE_BOOKS)
-            if api_key:
-                params['key'] = api_key
-            resp = self._request_with_retry(f"{_GOOGLE_BOOKS_URL}/{volume_id}", params, timeout=15)
-            info = resp.json().get('volumeInfo', {})
-            authors = info.get('authors') or []
-            categories = info.get('categories') or []
-            description = info.get('description') or ""
-            description = (description[:500] + "...") if len(description) > 500 else description
+            resp = self._request_with_retry(f"{OPEN_LIBRARY_BASE}{key}.json", {}, timeout=15)
+            data = resp.json()
+            description = data.get('description') or ""
+            if isinstance(description, dict):  # {"type": "/type/text", "value": "..."} biçimi
+                description = description.get('value', "")
+            description = str(description).strip()
+            if len(description) > 500:
+                description = description[:500] + "..."
+            subjects = [str(s) for s in (data.get('subjects') or [])[:5]]
             return {
-                'genres': ", ".join(categories),
-                'author': ", ".join(authors),
-                'publisher': info.get('publisher') or "",
-                'pageCount': info.get('pageCount') or 0,
+                'genres': ", ".join(subjects),
                 'description': description,
             }
         except (ApiError, RateLimitError) as e:
@@ -75,43 +97,26 @@ class BookApiService(_BaseApiService):
         results = []
         seen_titles = set()
 
-        for item in data.get('items', []):
-            volume_info = item.get('volumeInfo', {})
-            title = volume_info.get('title', '')
-
-            if title in seen_titles:
+        for doc in data.get('docs', []):
+            title = (doc.get('title') or '').strip()
+            cover_id = doc.get('cover_i')
+            if not title or title.lower() in seen_titles or not cover_id:
                 continue
-            seen_titles.add(title)
+            seen_titles.add(title.lower())
 
-            image_links = volume_info.get('imageLinks', {})
-            img_url = image_links.get('thumbnail') or image_links.get('smallThumbnail')
-            if not img_url:
-                continue
-
-            img_url = img_url.replace('http://', 'https://')
-            authors = volume_info.get('authors', [])
+            authors = doc.get('author_name') or []
             author_name = ', '.join(authors[:2]) if authors else 'Bilinmiyor'
-            published_date = volume_info.get('publishedDate', '')
-            year = published_date[:4] if published_date else 'Bilinmiyor'
-            rating = (volume_info.get('averageRating') or 0) * 2
-
-            description = volume_info.get('description', '')
-            if description:
-                description = description[:500] + "..." if len(description) > 500 else description
-            else:
-                description = f"Yazar: {author_name}"
+            year = str(doc.get('first_publish_year') or 'Bilinmiyor')
+            rating = round((doc.get('ratings_average') or 0) * 2, 1)  # 5 üzerinden -> 10 üzerinden
 
             results.append({
                 'title': title,
-                'description': description,
+                'description': f"Yazar: {author_name} · {year}",
                 'rating': rating,
-                'image': img_url,
+                'image': COVER_URL.format(cover_id=cover_id),
                 'date': year,
                 'type': 'Kitap',
-                'id': item.get('id', title),
+                'id': doc.get('key', title),
             })
 
-            if len(results) >= ITEMS_PER_PAGE:
-                break
-
-        return results
+        return results[:ITEMS_PER_PAGE]

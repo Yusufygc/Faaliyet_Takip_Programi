@@ -125,7 +125,7 @@ Manager / macOS Keychain / Linux Secret Service — Python `keyring` paketi üze
 **API Anahtarı Alma:**
 - **TMDB**: [https://www.themoviedb.org/settings/api](https://www.themoviedb.org/settings/api)
 - **RAWG**: [https://rawg.io/apidocs](https://rawg.io/apidocs)
-- **Google Books**: API anahtarı gerektirmez (ücretsiz)
+- **Open Library** (kitap): API anahtarı gerektirmez (ücretsiz)
 
 ---
 
@@ -167,7 +167,7 @@ P001-Faaliyet_Takip_Programi/
 │   ├── _base_api_service.py # Ortak HTTP istemcisi (retry, throttle, keyring okuma)
 │   ├── movie_api_service.py / series_api_service.py  # TMDB
 │   ├── game_api_service.py  # RAWG
-│   ├── book_api_service.py  # Google Books
+│   ├── book_api_service.py  # Open Library
 │   ├── pdf_service.py
 │   └── recommendation_config.py
 │
@@ -183,7 +183,7 @@ P001-Faaliyet_Takip_Programi/
 |-----|----------------|----------------|
 | **TMDB** | Film ve Dizi verileri | Günlük ~1000 istek |
 | **RAWG** | Oyun verileri | Aylık 20,000 istek |
-| **Google Books** | Kitap verileri | Sınırsız (anonim) |
+| **Open Library** | Kitap verileri | Anahtarsız, makul kullanım (User-Agent ile) |
 
 ---
 
@@ -216,11 +216,11 @@ Aksiyon & Macera, Komedi, Dram, Suç, Belgesel, Aile, Animasyon, Gizem, Bilim Ku
 Aksiyon, RPG, Strateji, Spor, Yarış, Macera, Bulmaca, Shooter, Platform, Simülasyon, Dövüş, Indie
 
 **📚 Kitap Türleri:**
-Dünya Klasikleri, Türk Klasikleri, Gerilim, Romantik, Bilim Kurgu, Fantastik, Korku, Tarih, Gizem, Polisiye, Biyografi, Felsefe, Psikoloji, Kişisel Gelişim
+Dünya Klasikleri, Gerilim, Romantik, Bilim Kurgu, Fantastik, Korku, Tarih, Gizem, Polisiye, Biyografi, Felsefe, Psikoloji, Kişisel Gelişim
 
 #### Veri Kaynağı
-Öneriler her seçim/filtre değişiminde doğrudan ilgili API'den (TMDB, RAWG, Google
-Books) taze olarak çekilir; ayrı bir yerel önbellekleme katmanı yoktur.
+Öneriler her seçim/filtre değişiminde doğrudan ilgili API'den (TMDB, RAWG, Open
+Library) taze olarak çekilir; ayrı bir yerel önbellekleme katmanı yoktur.
 
 ---
 
@@ -248,7 +248,7 @@ Books) taze olarak çekilir; ayrı bir yerel önbellekleme katmanı yoktur.
 
 - [TMDB](https://www.themoviedb.org/) - Film ve dizi verileri için
 - [RAWG](https://rawg.io/) - Oyun verileri için
-- [Google Books](https://books.google.com/) - Kitap verileri için
+- [Open Library](https://openlibrary.org/) - Kitap verileri için
 - [PySide6 (Qt for Python)](https://doc.qt.io/qtforpython/) - GUI framework için
 
 ---

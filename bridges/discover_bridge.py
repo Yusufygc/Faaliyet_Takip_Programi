@@ -1,8 +1,17 @@
 # bridges/discover_bridge.py
+import time
+
 from PySide6.QtCore import QObject, Signal, Slot, Property, QThreadPool, QRunnable
 from services.api_service import ApiService
-from services.recommendation_config import PERIODS, PERIOD_ORDER, FILM_GENRES, DIZI_GENRES, OYUN_GENRES, KITAP_GENRES
+from services.recommendation_config import (
+    PERIODS, PERIOD_ORDER, PERIOD_NAME_OVERRIDES, PERIOD_EXCLUDED,
+    FILM_GENRES, DIZI_GENRES, OYUN_GENRES, KITAP_GENRES,
+)
+from constants import KEYRING_APP_NAME, KEYRING_KEY_TMDB, KEYRING_KEY_RAWG
 from logger_setup import logger
+
+CACHE_TTL_SEC = 600   # aynı filtre için API sonucu 10 dk bellekte tutulur (Yenile önbelleği atlar)
+CACHE_MAX_ENTRIES = 60
 
 
 class FetchRecommendationsWorker(QRunnable):
@@ -116,6 +125,8 @@ class DiscoverBridge(QObject):
     isLoadingMoreChanged = Signal(bool)
     itemDetailsLoaded = Signal(dict)
     isLoadingDetailsChanged = Signal(bool)
+    periodChanged = Signal()
+    missingKeyChanged = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -134,6 +145,8 @@ class DiscoverBridge(QObject):
         self._is_loading_details = False
         self._request_seq = 0
         self._details_seq = 0
+        self._cache = {}          # (kategori, dönem, tür, tr, sayfa) -> (zaman, sonuçlar)
+        self._missing_key = ""    # sonuç boşken eksik API anahtarının adı (TMDB, RAWG ya da boş)
 
     # --- Property Tanımları ---
 
@@ -165,18 +178,78 @@ class DiscoverBridge(QObject):
     def isLoadingDetails(self) -> bool:
         return self._is_loading_details
 
-    @Property(list, constant=True)
+    def _available_period_keys(self, category: str) -> list:
+        excluded = PERIOD_EXCLUDED.get(category, ())
+        return [k for k in PERIOD_ORDER if k in PERIODS and k not in excluded]
+
+    @Property(list, notify=categoryChanged)
     def periods(self) -> list:
+        """Etkin kategoriye uygun dönemler (adlar kategoriye göre uyarlanır)."""
+        names = PERIOD_NAME_OVERRIDES.get(self._active_category, {})
         return [
-            {"key": k, "name": PERIODS[k]["name"], "description": PERIODS[k]["description"]}
-            for k in PERIOD_ORDER if k in PERIODS
+            {"key": k, "name": names.get(k, PERIODS[k]["name"]), "description": PERIODS[k]["description"]}
+            for k in self._available_period_keys(self._active_category)
         ]
+
+    @Property(str, notify=periodChanged)
+    def activePeriod(self) -> str:
+        return self._active_period
+
+    @Property(str, notify=missingKeyChanged)
+    def missingKey(self) -> str:
+        return self._missing_key
+
+    # --- Önbellek & eksik anahtar yardımcıları ---
+
+    def _cache_key(self, genre_val, page: int) -> tuple:
+        return (self._active_category, self._active_period, genre_val, self._is_turkish, page)
+
+    def _cache_get(self, key: tuple):
+        entry = self._cache.get(key)
+        if entry and time.monotonic() - entry[0] < CACHE_TTL_SEC:
+            return entry[1]
+        return None
+
+    def _cache_put(self, key: tuple, results: list) -> None:
+        if not results:
+            return
+        if len(self._cache) >= CACHE_MAX_ENTRIES:
+            oldest = min(self._cache, key=lambda k: self._cache[k][0])
+            del self._cache[oldest]
+        self._cache[key] = (time.monotonic(), results)
+
+    def _detect_missing_key(self) -> str:
+        required = {
+            "Film": ("TMDB", KEYRING_KEY_TMDB),
+            "Dizi": ("TMDB", KEYRING_KEY_TMDB),
+            "Oyun": ("RAWG", KEYRING_KEY_RAWG),
+        }.get(self._active_category)
+        if required is None:
+            return ""
+        try:
+            import keyring
+            return "" if keyring.get_password(KEYRING_APP_NAME, required[1]) else required[0]
+        except Exception:
+            return ""
+
+    def _set_missing_key(self, name: str) -> None:
+        if name != self._missing_key:
+            self._missing_key = name
+            self.missingKeyChanged.emit()
 
     # --- Slotlar: Veri Çekme ---
 
     @Slot()
     def fetchRecommendations(self):
-        """Mevcut ayarlarla API'den içerik önerilerini çeker (listeyi baştan yükler)."""
+        """Mevcut ayarlarla içerik önerilerini getirir (taze önbellek varsa API'ye gitmez)."""
+        self._fetch(force=False)
+
+    @Slot()
+    def refresh(self):
+        """Yenile: önbelleği atlayıp API'den baştan çeker."""
+        self._fetch(force=True)
+
+    def _fetch(self, force: bool):
         self._page = 1
         self._has_more = True
         self.hasMoreChanged.emit()
@@ -190,6 +263,7 @@ class DiscoverBridge(QObject):
         self.loadingChanged.emit(True)
 
         genre_val = self._get_genre_value(self._active_category, self._active_genre_name)
+        cache_key = self._cache_key(genre_val, 1)
 
         def on_done(success: bool, category: str, results: list):
             try:
@@ -198,6 +272,8 @@ class DiscoverBridge(QObject):
                 self._is_loading = False
                 self.loadingChanged.emit(False)
                 if success:
+                    self._cache_put(cache_key, results)
+                    self._set_missing_key("" if results else self._detect_missing_key())
                     self._items = results
                     self.recommendationsLoaded.emit(results)
                 else:
@@ -216,6 +292,10 @@ class DiscoverBridge(QObject):
             self._is_turkish,
             on_done
         )
+        cached = None if force else self._cache_get(cache_key)
+        if cached is not None:
+            on_done(True, self._active_category, cached)
+            return
         self._thread_pool.start(worker)
 
     @Slot()
@@ -230,6 +310,7 @@ class DiscoverBridge(QObject):
         genre_val = self._get_genre_value(self._active_category, self._active_genre_name)
         next_page = self._page + 1
         request_id = self._request_seq
+        cache_key = self._cache_key(genre_val, next_page)
 
         def on_done(success: bool, category: str, results: list):
             try:
@@ -238,6 +319,7 @@ class DiscoverBridge(QObject):
                 self._is_loading_more = False
                 self.isLoadingMoreChanged.emit(False)
                 if success and results:
+                    self._cache_put(cache_key, results)
                     self._page = next_page
                     self._items = self._items + results
                     self.recommendationsLoaded.emit(self._items)
@@ -256,6 +338,10 @@ class DiscoverBridge(QObject):
             self._is_turkish,
             on_done
         )
+        cached = self._cache_get(cache_key)
+        if cached is not None:
+            on_done(True, self._active_category, cached)
+            return
         self._thread_pool.start(worker)
 
     @Slot(str, "QVariant")
@@ -287,6 +373,9 @@ class DiscoverBridge(QObject):
             self._active_category = category
             self._active_genre_name = "Tümü"
             self._page = 1
+            if self._active_period not in self._available_period_keys(category):
+                self._active_period = self._available_period_keys(category)[0]
+                self.periodChanged.emit()
             self.categoryChanged.emit()
             self.fetchRecommendations()
 
@@ -295,6 +384,7 @@ class DiscoverBridge(QObject):
         if self._active_period != period_key:
             self._active_period = period_key
             self._page = 1
+            self.periodChanged.emit()
             self.fetchRecommendations()
 
     @Slot(str)

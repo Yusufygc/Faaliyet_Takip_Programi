@@ -131,6 +131,7 @@ class ActivityBridge(QObject):
         self._type_filter = "Hepsi"
         self._date_filter = ""
         self._is_loading = False
+        self._added_keys = None  # (tür, isim) çiftleri önbelleği; her liste yenilemesinde sıfırlanır
 
         # İlk veri yüklemesi
         self.loadActivities()
@@ -171,6 +172,7 @@ class ActivityBridge(QObject):
     @Slot()
     def loadActivities(self):
         """Mevcut filtrelere göre faaliyet listesini veritabanından çeker."""
+        self._added_keys = None
         self._is_loading = True
         self.activitiesChanged.emit()
 
@@ -239,6 +241,18 @@ class ActivityBridge(QObject):
             self._items_per_page = count
             self._current_page = 1
             self.loadActivities()
+
+    @staticmethod
+    def _norm_key(activity_type: str, name: str) -> tuple:
+        norm = lambda t: " ".join((t or "").replace("İ", "i").replace("I", "ı").casefold().split())  # noqa: E731
+        return norm(activity_type), norm(name)
+
+    @Slot(str, str, result=bool)
+    def hasActivity(self, name: str, activity_type: str) -> bool:
+        """Aynı tür ve isimde kayıtlı faaliyet var mı (büyük/küçük harf ve Türkçe karakter duyarsız)."""
+        if self._added_keys is None:
+            self._added_keys = {self._norm_key(t, n) for t, n in self._repo.get_type_name_pairs()}
+        return self._norm_key(activity_type, name) in self._added_keys
 
     @Slot(str, str, result=str)
     def getCover(self, name: str, activity_type: str) -> str:

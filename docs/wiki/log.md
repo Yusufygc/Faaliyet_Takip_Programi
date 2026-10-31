@@ -6,6 +6,28 @@ Bağlantılar: [[index]] | [[Rules]]
 
 ---
 
+## [2026-10-31] UPDATE | Keşfet sayfası hata düzeltmeleri ve iyileştirmeleri
+
+- **Çift kayıt:** "Faaliyetlerime Ekle" artık kaydı doğrudan eklemiyor; yalnızca önceden doldurulmuş ekleme formunu açıyor (kayıt formdan, yerel tarihle yapılır). Önceden hem DB'ye ekleniyor hem form açılıyordu; ayrıca `toISOString` UTC tarihi yüzünden 00:00-03:00 arası bir gün geri tarih yazılıyordu.
+- **Ayarları Aç:** boş sonuç ekranındaki buton `sidebar` kimliğine erişemiyordu (ReferenceError); `openSettingsRequested` sinyali ile `Main.qml` yönlendiriyor.
+- **Eksik anahtar:** `DiscoverBridge.missingKey` (sonuç boşken TMDB/RAWG anahtarı yoksa adı); boş ekran hangi anahtarın eksik olduğunu söyler, anahtar sorun değilse "Yenile" önerir.
+- **Zaten ekli:** `ActivityBridge.hasActivity(ad, tür)` (Türkçe harf ve büyük/küçük harf duyarsız, liste yenilenince sıfırlanan önbellek); kartta "Faaliyetlerinde var" rozeti ve "Tekrar Ekle" düğmesi.
+- **Dönemler:** kategoriye göre adlar (`PERIOD_NAME_OVERRIDES`: Mutlaka Oynanmalı/Okunmalı, kitapta yıl bazlı adlar) ve kitapta "Yakında Gelecekler" çıkarıldı (`PERIOD_EXCLUDED`); dönem kutusu köprüdeki `activePeriod` ile senkron (kategori değişince eski dönem kalıp kutu başa dönmüyor). Puanı olmayan kartta "-" yerine rozet gizlenir.
+- **Önbellek:** aynı (kategori, dönem, tür, TR, sayfa) için sonuç 10 dk bellekte; kategori/filtre geri dönüşünde API'ye gidilmez, **Yenile** önbelleği atlar (`refresh()`).
+- Kart düzeni: açıklama sabit 2 satır yüksekliği (düğmeler hizalı), bilgi alanı 132 px. Testler: `tests/test_discover_bridge.py`.
+
+---
+
+## [2026-10-31] UPDATE | Keşfet grid boşluğu giderildi, kitap kaynağı Google Books -> Open Library
+
+- **Keşfet grid:** Faaliyetler sayfasındaki gibi dinamik `cellWidth` (sütun sayısı genişliğe göre), kartlar tüm genişliği doldurur; afiş `PreserveAspectCrop`.
+- **Kitap:** Google Books anahtarsız kullanımda günlük kota hatası (429) veriyordu. `BookApiService` ve kapak servisi Open Library'ye taşındı (anahtar gerekmez);
+  Ayarlar'daki Google Books anahtar alanı, `hasGoogleBooksKey` ve `KEYRING_KEY_GOOGLE_BOOKS` kaldırıldı. "Türk Klasikleri" türü (sonuç vermiyordu) kaldırıldı; "TR Türkçe Yapımlar" kutusu kitapta da görünür.
+  Ayrıntı: [[api_entegrasyonlari]].
+- `_BaseApiService` isteklere `User-Agent: FaaliyetTakip/<sürüm>` ekler (Open Library istemci tanımı ister).
+
+---
+
 ## [2026-10-31] INGEST | Sürümleme, paketleme ve uygulama içi güncelleme sistemi kuruldu
 
 `D002-HazirPromptlar/Prod hazırlığı` rehberleri okundu; P029 (TabScreen USB) birebir örnek alındı, P008 ve P020 (GitClean Archiver) karşılaştırıldı.

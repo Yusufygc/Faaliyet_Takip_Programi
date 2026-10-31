@@ -1,6 +1,6 @@
 # API Entegrasyonları
 
-3 harici API: TMDB (film/dizi), RAWG (oyun), Google Books (kitap). Tümü `ApiService` sınıfı üzerinden erişilir.
+3 harici API: TMDB (film/dizi), RAWG (oyun), Open Library (kitap; 2026-10-31'de Google Books yerine geçti). Tümü `ApiService` sınıfı üzerinden erişilir.
 
 Bağlantılar: [[index]] | [[log]] | [[servisler]] | [[mimari_genel_bakis]] | [[veritabani]]
 
@@ -12,7 +12,7 @@ Bağlantılar: [[index]] | [[log]] | [[servisler]] | [[mimari_genel_bakis]] | [[
 |-----|----------|-----------------|----------------|
 | TMDB v3 | Film, Dizi | `api_key` query param | ~1000 istek/gün |
 | RAWG | Oyun | `key` query param | 20.000 istek/ay |
-| Google Books v1 | Kitap | Anonim (API key gerekmez) | Sınırsız |
+| Open Library | Kitap | Anahtarsız (User-Agent ile) | Makul kullanım |
 
 API anahtarları `keyring` ile güvenli saklanır, `.env` kullanılmaz. Detay: [[kontrolcüler]]
 
@@ -69,17 +69,20 @@ API anahtarları `keyring` ile güvenli saklanır, `.env` kullanılmaz. Detay: [
 
 ---
 
-## Google Books
+## Open Library (Kitap)
 
-**Base URL:** `https://www.googleapis.com/books/v1/volumes`
+Google Books anahtarsız kullanımda `429 Quota exceeded ... Queries per day` verdiği için (2026-10-31'de canlı doğrulandı) kaldırıldı.
 
-### Parametreler
-- `q=subject:{subject}` — Konu bazlı arama (örn: `subject:fiction`)
-- `langRestrict=tr` — Türkçe kitaplar
-- `orderBy=relevance|newest`
-- `startIndex=(page-1)*12` — Sayfalama
-- `maxResults=12`
-- Rating: `averageRating * 2` (5 üzerinden → 10 üzerinden)
+**Arama:** `https://openlibrary.org/search.json` — `fields=key,title,author_name,first_publish_year,cover_i,ratings_average,ratings_count`
+
+- `q=subject:"{subject}"` + dönem sorgusu (`first_publish_year:[A TO B]`, `ratings_count:[N TO *]`); Türkçe: `language:tur` (eser Türkçe baskısı varsa; başlık İngilizce kalabilir)
+- `sort=rating|readinglog|new`, `page`, `limit=12`
+- Kapak: `https://covers.openlibrary.org/b/id/{cover_i}-M.jpg`; kapağı olmayan sonuç atlanır
+- Rating: `ratings_average * 2` (5 üzerinden → 10 üzerinden)
+- Dönem eşlemesi `BookApiService._period_query`: `this_month` = bu yıl, `last_year` = geçen yıl, `new_releases` = son 2 yıl, `all_time_best` = puana göre (≥20 oy), `must_see` = `readinglog`, `cult_classics` = 1995 öncesi, `hidden_gems` = 5-20 oy
+- **Ayrıntı:** `https://openlibrary.org{work_key}.json` (`/works/OL...W`) → `description`, `subjects`; yazar/yayınevi/sayfa sayısı bu ucta yok
+- Kapak servisi (`CoverFetchService._open_library`): `search.json?title=...` → `cover_i`
+- Sınırlar: "Yakında Gelecekler" kitapta zayıf (az sonuç, puansız); Türkçe filtre eserin Türkçe baskısına bakar
 
 ---
 

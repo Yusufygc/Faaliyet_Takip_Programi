@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QThreadPool, QRunnable
-from constants import KEYRING_KEY_TMDB, KEYRING_KEY_RAWG, KEYRING_KEY_GOOGLE_BOOKS
+from constants import KEYRING_KEY_TMDB, KEYRING_KEY_RAWG
 from logger_setup import logger
 
 _TMDB_BASE   = "https://api.themoviedb.org/3"
 _RAWG_BASE   = "https://api.rawg.io/api"
-_GBOOKS_URL  = "https://www.googleapis.com/books/v1/volumes"
+_OPENLIB_URL = "https://openlibrary.org/search.json"
+_OPENLIB_COVER = "https://covers.openlibrary.org/b/id/{cover_id}-M.jpg"
+_OPENLIB_HEADERS = {"User-Agent": "FaaliyetTakip (kisisel masaustu uygulamasi)"}
 _TIMEOUT     = 8  # saniye
 
 
@@ -73,7 +75,7 @@ class CoverFetchService:
             elif "oyun" in t:
                 return cls._rawg(name)
             elif "kitap" in t:
-                return cls._google_books(name)
+                return cls._open_library(name)
         except Exception as e:
             logger.debug(f"CoverFetchService._search_cover hata [{activity_type}] {name!r}: {e}")
         return None
@@ -147,24 +149,20 @@ class CoverFetchService:
             pass
         return None
 
-    # ── Google Books ───────────────────────────────────────────────────────────
+    # ── Open Library ──────────────────────────────────────────────────────────
 
     @staticmethod
-    def _google_books(name: str) -> str | None:
-        key = _get_key(KEYRING_KEY_GOOGLE_BOOKS)
-        params: dict = {"q": name, "maxResults": 5, "printType": "books"}
-        if key:
-            params["key"] = key
+    def _open_library(name: str) -> str | None:
+        params = {"title": name, "limit": 5, "fields": "title,cover_i"}
         try:
             import requests
-            resp = requests.get(_GBOOKS_URL, params=params, timeout=_TIMEOUT)
+            resp = requests.get(_OPENLIB_URL, params=params, headers=_OPENLIB_HEADERS, timeout=_TIMEOUT)
             if resp.status_code != 200:
                 return None
-            for item in resp.json().get("items", []):
-                links = item.get("volumeInfo", {}).get("imageLinks", {})
-                url = links.get("thumbnail") or links.get("smallThumbnail")
-                if url:
-                    return url.replace("http://", "https://")
+            for doc in resp.json().get("docs", []):
+                cover_id = doc.get("cover_i")
+                if cover_id:
+                    return _OPENLIB_COVER.format(cover_id=cover_id)
         except Exception:
             pass
         return None

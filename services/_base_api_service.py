@@ -7,11 +7,15 @@ import datetime
 from typing import TYPE_CHECKING
 from logger_setup import logger
 from exceptions import RateLimitError, ApiError
+from version import __version__
 
 if TYPE_CHECKING:
     import requests
 
 ITEMS_PER_PAGE = 12
+
+# Open Library gibi servisler istemciyi tanımlayan bir User-Agent ister.
+_HEADERS = {"User-Agent": f"FaaliyetTakip/{__version__} (kisisel masaustu uygulamasi)"}
 
 _MAX_RETRIES = 3
 _BASE_DELAY = 1.0  # saniye
@@ -79,7 +83,7 @@ class _BaseApiService:
         for attempt in range(_MAX_RETRIES):
             _throttle(url)
             try:
-                resp = requests.get(url, params=params, timeout=timeout)
+                resp = requests.get(url, params=params, headers=_HEADERS, timeout=timeout)
             except requests.Timeout:
                 delay = _BASE_DELAY * (2 ** attempt)
                 logger.warning(f"Timeout ({attempt + 1}/{_MAX_RETRIES}): {url}")

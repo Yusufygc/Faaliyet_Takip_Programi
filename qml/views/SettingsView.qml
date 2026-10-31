@@ -311,55 +311,6 @@ Rectangle {
                                 }
                             }
                         }
-
-                        // 3. Google Books API Key
-                        Column {
-                            width: parent.width
-                            spacing: 6
-
-                            Row {
-                                spacing: 6
-                                Text {
-                                    text: "Google Books — Kitap (İsteğe Bağlı)"
-                                    font.pixelSize: Theme.fontSm
-                                    font.bold: true
-                                    color: Theme.warning
-                                }
-                                Icon {
-                                    visible: settingsBridge.hasGoogleBooksKey
-                                    name: Icons.check
-                                    size: 13
-                                    color: Theme.success
-                                    anchors.verticalCenter: parent.verticalCenter
-                                }
-                            }
-
-                            Row {
-                                width: parent.width
-                                spacing: 8
-
-                                CustomTextField {
-                                    id: booksInput
-                                    width: parent.width - booksSaveBtn.implicitWidth - 8
-                                    echoMode: TextInput.Password
-                                    placeholderText: settingsBridge.hasGoogleBooksKey ? "•••••••• (Kayıtlı — değiştirmek için yeni anahtar girin)" : "Google Books API Key..."
-                                    icon: Icons.book
-                                }
-
-                                CustomButton {
-                                    id: booksSaveBtn
-                                    text: "Kaydet"
-                                    icon: Icons.save
-                                    variant: "primary"
-                                    onClicked: {
-                                        if (booksInput.text.length > 0) {
-                                            settingsBridge.saveApiKey("google_books", booksInput.text)
-                                            booksInput.text = ""
-                                        }
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
             }

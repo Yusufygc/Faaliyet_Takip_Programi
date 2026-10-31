@@ -52,6 +52,21 @@ PERIODS = {
     }
 }
 
+# Kategoriye göre dönem adı/kapsam farkları (bridge `periods` özelliği uygular)
+PERIOD_NAME_OVERRIDES = {
+    "Oyun": {"must_see": "Mutlaka Oynanmalı"},
+    "Film": {"must_see": "Mutlaka İzlenmeli"},
+    "Dizi": {"must_see": "Mutlaka İzlenmeli"},
+    "Kitap": {
+        "this_month": "Bu Yılın Öne Çıkanları",
+        "last_year": "Geçen Yılın Öne Çıkanları",
+        "new_releases": "Son 2 Yılın Kitapları",
+        "must_see": "Mutlaka Okunmalı",
+    },
+}
+# Anlamlı sonuç vermeyen dönemler kategori seçicisinden çıkarılır
+PERIOD_EXCLUDED = {"Kitap": {"upcoming"}}
+
 # Period key listesi (UI için sıralı)
 PERIOD_ORDER = [
     "this_month",
@@ -119,11 +134,10 @@ OYUN_GENRES = {
     "Indie": "indie"
 }
 
-# Google Books Kitap Türleri (subject search)
+# Open Library Kitap Türleri (subject search)
 KITAP_GENRES = {
     "Tümü": "fiction",
     "Dünya Klasikleri": "classic literature",
-    "Türk Klasikleri": "turkish literature classics",
     "Gerilim": "thriller",
     "Romantik": "romance",
     "Bilim Kurgu": "science fiction",

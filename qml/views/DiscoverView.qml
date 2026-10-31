@@ -11,20 +11,12 @@ Rectangle {
     color: Theme.bgApp
 
     signal quickAddActivity(string category, string title, real rating)
+    signal openSettingsRequested()
 
     Component.onCompleted: discoverBridge.fetchRecommendations()
 
+    // Kayıt doğrudan eklenmez: ekleme formu önceden doldurulup açılır (Main.qml), kaydetme formdan yapılır.
     function handleQuickAdd(category, title, rating) {
-        var now = new Date()
-        var dateStr = now.toISOString().split('T')[0]
-        activityBridge.addActivity(
-            category || "Film",
-            title || "",
-            dateStr,
-            "Keşfet üzerinden eklendi.",
-            rating || 0.0,
-            ""
-        )
         root.quickAddActivity(category, title, rating)
     }
 
@@ -155,9 +147,17 @@ Rectangle {
                     }
 
                     CustomComboBox {
+                        id: periodCombo
                         width: 210
                         textRole: "name"
                         model: discoverBridge.periods
+                        // Kategori değişince dönem listesi değişir: seçili öğe köprüdeki etkin dönemle eşleşir
+                        currentIndex: {
+                            var ps = discoverBridge.periods
+                            for (var i = 0; i < ps.length; i++)
+                                if (ps[i].key === discoverBridge.activePeriod) return i
+                            return 0
+                        }
                         onActivated: {
                             var p = discoverBridge.periods[currentIndex]
                             if (p) discoverBridge.setPeriod(p.key)
@@ -191,7 +191,7 @@ Rectangle {
                     id: trCheck
                     text: "TR Türkçe Yapımlar"
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: discoverBridge.activeCategory === "Film" || discoverBridge.activeCategory === "Dizi"
+                    visible: discoverBridge.activeCategory !== "Oyun"
                     onToggled: function(isChecked) {
                         discoverBridge.setTurkishOnly(isChecked)
                     }
@@ -204,7 +204,7 @@ Rectangle {
                     icon: Icons.refresh
                     variant: "secondary"
                     anchors.verticalCenter: parent.verticalCenter
-                    onClicked: discoverBridge.fetchRecommendations()
+                    onClicked: discoverBridge.refresh()
                 }
             }
         }
@@ -226,10 +226,15 @@ Rectangle {
                 anchors.centerIn: parent
                 visible: discoverBridge.items.length === 0 && !discoverBridge.isLoading
                 icon: Icons.search
-                title: "Sonuç Bulunamadı"
-                description: "Seçtiğiniz kriterlere uygun içerik bulunamadı veya API anahtarınızı Ayarlar sayfasından girmeniz gerekiyor olabilir."
-                actionText: "Ayarları Aç"
-                onActionClicked: sidebar.activeIndex = 5
+                title: discoverBridge.missingKey !== "" ? (discoverBridge.missingKey + " Anahtarı Eksik") : "Sonuç Bulunamadı"
+                description: discoverBridge.missingKey !== ""
+                    ? ("Bu kategori için " + discoverBridge.missingKey + " API anahtarı gerekiyor. Ayarlar sayfasındaki API Anahtarları bölümünden girebilirsiniz.")
+                    : "Seçtiğiniz kriterlere uygun içerik bulunamadı. Filtreleri değiştirmeyi ya da internet bağlantınızı kontrol etmeyi deneyin."
+                actionText: discoverBridge.missingKey !== "" ? "Ayarları Aç" : "Yenile"
+                onActionClicked: {
+                    if (discoverBridge.missingKey !== "") root.openSettingsRequested()
+                    else discoverBridge.refresh()
+                }
             }
 
             GridView {
@@ -237,8 +242,11 @@ Rectangle {
                 anchors.fill: parent
                 visible: discoverBridge.items.length > 0 && !discoverBridge.isLoading
                 clip: true
-                cellWidth: 235
-                cellHeight: 490
+                // Genişliğe göre sütun sayısı hesaplanır; hücreler tüm genişliği doldurur (Faaliyetler grid'iyle aynı).
+                readonly property int minCellWidth: 235
+                readonly property int cardGap: 20
+                cellWidth: Math.floor(width / Math.max(1, Math.floor(width / minCellWidth)))
+                cellHeight: Math.round((cellWidth - cardGap) * 1.5) + 132 + cardGap
                 model: discoverBridge.items
 
                 footer: Item {
@@ -256,9 +264,17 @@ Rectangle {
                     }
                 }
 
-                delegate: Rectangle {
-                    width: 215
-                    height: 470
+                delegate: Item {
+                  width: discoverGrid.cellWidth
+                  height: discoverGrid.cellHeight
+
+                  Rectangle {
+                    id: card
+                    // activitiesChanged bildirimi (totalCount) listeyle birlikte bu bağlamayı yeniler
+                    readonly property bool added: { activityBridge.totalCount; return activityBridge.hasActivity(modelData.title, modelData.category) }
+                    width: parent.width - discoverGrid.cardGap
+                    height: parent.height - discoverGrid.cardGap
+                    anchors.centerIn: parent
                     radius: Theme.radiusLg
                     color: mediaMouse.containsMouse ? Theme.bgCardElevated : Theme.bgCard
                     border.color: mediaMouse.containsMouse ? Theme.primary : Theme.borderSubtle
@@ -303,7 +319,8 @@ Rectangle {
                                 id: posterImg
                                 anchors.fill: parent
                                 source: (modelData.poster || modelData.image || "")
-                                fillMode: Image.PreserveAspectFit
+                                fillMode: Image.PreserveAspectCrop
+                                sourceSize.width: 430
                                 asynchronous: true
                             }
 
@@ -316,6 +333,17 @@ Rectangle {
                                 badgeColor: Theme.categoryColor(modelData.category)
                             }
 
+                            // Zaten Ekli Rozeti (afişin sol altı)
+                            Badge {
+                                visible: card.added
+                                anchors.bottom: parent.bottom
+                                anchors.left: parent.left
+                                anchors.margins: 8
+                                text: "Faaliyetlerinde var"
+                                badgeColor: Theme.success
+                                filled: true
+                            }
+
                             // Puan Rozeti
                             Rectangle {
                                 anchors.top: parent.top
@@ -325,6 +353,7 @@ Rectangle {
                                 height: 24
                                 radius: Theme.radiusSm
                                 color: Qt.rgba(0, 0, 0, 0.75)
+                                visible: modelData.rating > 0
 
                                 Row {
                                     anchors.centerIn: parent
@@ -338,7 +367,7 @@ Rectangle {
                                     }
 
                                     Text {
-                                        text: modelData.rating ? modelData.rating.toFixed(1) : "-"
+                                        text: modelData.rating > 0 ? modelData.rating.toFixed(1) : ""
                                         font.pixelSize: Theme.fontXs
                                         font.bold: true
                                         color: "#FFFFFF"
@@ -351,7 +380,7 @@ Rectangle {
                         // 2. Bilgiler Alanı
                         Column {
                             width: parent.width
-                            height: 147
+                            height: 132
                             padding: 10
                             spacing: 6
 
@@ -374,15 +403,16 @@ Rectangle {
                                 elide: Text.ElideRight
                                 maximumLineCount: 2
                                 width: parent.width - 20
+                                height: 28  // sabit: açıklama 1 satır olsa da düğmeler kartlar arasında hizalı kalır
                             }
 
                             Item { width: 1; height: 1 }
 
                             // Faaliyetlerime Ekle Butonu
                             CustomButton {
-                                text: "Faaliyetlerime Ekle"
+                                text: card.added ? "Tekrar Ekle" : "Faaliyetlerime Ekle"
                                 icon: Icons.add
-                                variant: "primary"
+                                variant: card.added ? "secondary" : "primary"
                                 width: parent.width - 20
                                 fontSize: Theme.fontXs
                                 onClicked: root.handleQuickAdd(modelData.category, modelData.title, modelData.rating)
@@ -401,6 +431,7 @@ Rectangle {
                             discoverBridge.fetchItemDetails(modelData.category, modelData.id)
                         }
                     }
+                  }
                 }
             }
         }
