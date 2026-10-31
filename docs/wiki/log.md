@@ -6,6 +6,14 @@ Bağlantılar: [[index]] | [[Rules]]
 
 ---
 
+## [2026-10-31] UPDATE | v2.1.0 yayınlandı; CI `pip-audit` bulguları bilerek açık bırakıldı
+
+- `tools/release.py 2.1.0` -> `chore(release): v2.1.0` + `v2.1.0` etiketi. Release iş akışı yeşil: ruff + 114 test, **kararlı exe özeti CI'da yerelle aynı** (`3fba5e9b…`, kapı geçti), `FaaliyetTakip-Setup-2.1.0.exe` + `.sha256` GitHub Release'e yüklendi.
+- **Bilinen kırmızı CI:** `ci.yml` içindeki `pip-audit` adımı pillow 12.3.0 (reportlab'ın geçişli bağımlılığı) için çok sayıda açık raporluyor; önerilen düzeltme sürümü 13.0.0 PyPI'da yok ve uygulama PIL kullanmıyor. Karar: adım gevşetilmedi, bulgular görünür kalır; pillow düzeltmesi çıkınca `requirements-lock.txt` güncellenip adım yeşile döner.
+- QA turu bulguları (kısayol bağlaması, 404 güncelleme denetimi, dar pencere filtre çubuğu) v2.1.0 içindedir; ayrıntı yukarıdaki QA kaydında.
+
+---
+
 ## [2026-10-31] UPDATE | QA turu: gerçek arayüz girdisiyle sınama, 3 düzeltme
 
 Arayüz QTest sentetik fare/klavye girdisiyle (offscreen, geçici veri klasörü) 46 senaryoda sınandı: gezinme, Faaliyetler CRUD (form, silme onayı), arama/filtre/sayfalama, İstatistikler (PDF), Hedefler, Karşılaştır, Keşfet (sekmeler, çoklu tür, Anime, Yıl, +18 onayı, arama, gizle, plana ekle, önizleme, rastgele, Sana Özel, sonsuz kaydırma), Ayarlar (tema, tür, güncelleme).
