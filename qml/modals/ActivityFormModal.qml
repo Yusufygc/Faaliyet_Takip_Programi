@@ -370,19 +370,34 @@ Rectangle {
 
                     onTextEdited: function(txt) {
                         if (txt.length >= 2) {
-                            var suggestions = activityBridge.getNameSuggestions(txt)
-                            if (suggestions && suggestions.length > 0) {
-                                suggestionList.model = suggestions
-                                suggestionPopup.visible = true
-                            } else {
-                                suggestionPopup.visible = false
-                            }
+                            suggestionDebounceTimer.restart()
                         } else {
+                            suggestionDebounceTimer.stop()
                             suggestionPopup.visible = false
                         }
                     }
 
                     onAccepted: root.save()
+                }
+
+                Timer {
+                    id: suggestionDebounceTimer
+                    interval: 150
+                    repeat: false
+                    onTriggered: {
+                        var txt = nameField.text
+                        if (txt.length < 2) {
+                            suggestionPopup.visible = false
+                            return
+                        }
+                        var suggestions = activityBridge.getNameSuggestions(txt)
+                        if (suggestions && suggestions.length > 0) {
+                            suggestionList.model = suggestions
+                            suggestionPopup.visible = true
+                        } else {
+                            suggestionPopup.visible = false
+                        }
+                    }
                 }
 
                 Rectangle {

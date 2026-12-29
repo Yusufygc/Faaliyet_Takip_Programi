@@ -25,7 +25,7 @@ class HiddenRepository:
             with get_db() as conn:
                 conn.execute(sql)
         except Exception as e:
-            logger.error(f"Hata (HiddenRepository.ensure_table_exists): {e}")
+            logger.error(f"Hata (HiddenRepository.ensure_table_exists): {e}", exc_info=True)
 
     def add(self, category: str, item_key: str, title: str = "") -> bool:
         sql = "INSERT OR REPLACE INTO hidden_discover (category, item_key, title, created_at) VALUES (?, ?, ?, ?)"
@@ -34,7 +34,7 @@ class HiddenRepository:
                 conn.execute(sql, (category, str(item_key), title, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
             return True
         except Exception as e:
-            logger.error(f"Hata (HiddenRepository.add): {e}")
+            logger.error(f"Hata (HiddenRepository.add): {e}", exc_info=True)
             return False
 
     def get_keys(self, category: str) -> set:
@@ -43,7 +43,7 @@ class HiddenRepository:
                 rows = conn.execute("SELECT item_key FROM hidden_discover WHERE category = ?", (category,)).fetchall()
             return {row[0] for row in rows}
         except Exception as e:
-            logger.error(f"Hata (HiddenRepository.get_keys): {e}")
+            logger.error(f"Hata (HiddenRepository.get_keys): {e}", exc_info=True)
             return set()
 
     def count(self) -> int:
@@ -51,7 +51,7 @@ class HiddenRepository:
             with get_db() as conn:
                 return conn.execute("SELECT COUNT(*) FROM hidden_discover").fetchone()[0]
         except Exception as e:
-            logger.error(f"Hata (HiddenRepository.count): {e}")
+            logger.error(f"Hata (HiddenRepository.count): {e}", exc_info=True)
             return 0
 
     def clear(self) -> bool:
@@ -60,5 +60,5 @@ class HiddenRepository:
                 conn.execute("DELETE FROM hidden_discover")
             return True
         except Exception as e:
-            logger.error(f"Hata (HiddenRepository.clear): {e}")
+            logger.error(f"Hata (HiddenRepository.clear): {e}", exc_info=True)
             return False

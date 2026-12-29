@@ -49,7 +49,7 @@ class FetchRecommendationsWorker(QRunnable):
         try:
             self.callback(True, self.category, sanitize_items(self.fetch_fn(), self.category))
         except Exception as e:
-            logger.error(f"FetchRecommendationsWorker error: {e}")
+            logger.error(f"FetchRecommendationsWorker error: {e}", exc_info=True)
             self.callback(False, self.category, [])
 
 
@@ -75,7 +75,7 @@ class FetchShowcaseWorker(QRunnable):
             )
             self.callback(True, data)
         except Exception as e:
-            logger.error(f"FetchShowcaseWorker error: {e}")
+            logger.error(f"FetchShowcaseWorker error: {e}", exc_info=True)
             self.callback(False, {"tasteSummary": "", "hasProfile": False, "shelves": []})
 
 
@@ -94,7 +94,7 @@ class FetchDetailsWorker(QRunnable):
             details = self.api_service.get_item_details(self.category, self.item_id) or {}
             self.callback(True, details)
         except Exception as e:
-            logger.error(f"FetchDetailsWorker error: {e}")
+            logger.error(f"FetchDetailsWorker error: {e}", exc_info=True)
             self.callback(False, {})
 
 
@@ -145,7 +145,7 @@ class RandomRecommendationWorker(QRunnable):
             else:
                 self.callback(False, {})
         except Exception as e:
-            logger.error(f"RandomRecommendationWorker error: {e}")
+            logger.error(f"RandomRecommendationWorker error: {e}", exc_info=True)
             self.callback(False, {})
 
 

@@ -27,7 +27,7 @@ class PlanRepository:
             with get_db() as conn:
                 conn.execute(sql)
         except Exception as e:
-            logger.error(f"Hata (PlanRepository.ensure_folders_table_exists): {e}")
+            logger.error(f"Hata (PlanRepository.ensure_folders_table_exists): {e}", exc_info=True)
 
     def get_folders(self) -> list:
         """Tüm klasörleri getirir."""
@@ -36,7 +36,7 @@ class PlanRepository:
             with get_db() as conn:
                 return [Folder.from_row(row) for row in conn.execute(sql).fetchall()]
         except Exception as e:
-            logger.error(f"Hata (PlanRepository.get_folders): {e}")
+            logger.error(f"Hata (PlanRepository.get_folders): {e}", exc_info=True)
             return []
 
     def add_folder(self, name: str) -> bool:
@@ -46,7 +46,7 @@ class PlanRepository:
                 conn.execute("INSERT INTO folders (name) VALUES (?)", (name,))
             return True
         except Exception as e:
-            logger.error(f"Hata (PlanRepository.add_folder): {e}")
+            logger.error(f"Hata (PlanRepository.add_folder): {e}", exc_info=True)
             return False
 
     def delete_folder(self, folder_id: int) -> bool:
@@ -56,7 +56,7 @@ class PlanRepository:
                 conn.execute("DELETE FROM folders WHERE id=?", (folder_id,))
             return True
         except Exception as e:
-            logger.error(f"Hata (PlanRepository.delete_folder): {e}")
+            logger.error(f"Hata (PlanRepository.delete_folder): {e}", exc_info=True)
             return False
 
     # --- Plan / Hedef İşlemleri ---
@@ -81,7 +81,7 @@ class PlanRepository:
             with get_db() as conn:
                 conn.execute(sql)
         except Exception as e:
-            logger.error(f"Hata (PlanRepository.ensure_plans_table_exists): {e}")
+            logger.error(f"Hata (PlanRepository.ensure_plans_table_exists): {e}", exc_info=True)
 
     def add_plan(self, plan: Plan) -> bool:
         """Yeni plan ekler."""
@@ -97,7 +97,7 @@ class PlanRepository:
                 ))
             return True
         except Exception as e:
-            logger.error(f"Hata (PlanRepository.add_plan): {e}")
+            logger.error(f"Hata (PlanRepository.add_plan): {e}", exc_info=True)
             return False
 
     def update_plan(self, plan: Plan) -> bool:
@@ -115,7 +115,7 @@ class PlanRepository:
                 ))
             return True
         except Exception as e:
-            logger.error(f"Hata (PlanRepository.update_plan): {e}")
+            logger.error(f"Hata (PlanRepository.update_plan): {e}", exc_info=True)
             return False
 
     def update_plan_status(self, plan_id: int, status: str) -> bool:
@@ -125,7 +125,7 @@ class PlanRepository:
                 conn.execute("UPDATE plans SET status=? WHERE id=?", (status, plan_id))
             return True
         except Exception as e:
-            logger.error(f"Hata (PlanRepository.update_plan_status): {e}")
+            logger.error(f"Hata (PlanRepository.update_plan_status): {e}", exc_info=True)
             return False
 
     def delete_plan(self, plan_id: int) -> bool:
@@ -135,7 +135,7 @@ class PlanRepository:
                 conn.execute("DELETE FROM plans WHERE id=?", (plan_id,))
             return True
         except Exception as e:
-            logger.error(f"Hata (PlanRepository.delete_plan): {e}")
+            logger.error(f"Hata (PlanRepository.delete_plan): {e}", exc_info=True)
             return False
 
     def get_plan_by_id(self, plan_id: int):
@@ -146,7 +146,7 @@ class PlanRepository:
                 row = conn.execute(sql, (plan_id,)).fetchone()
             return Plan.from_row(row) if row else None
         except Exception as e:
-            logger.error(f"Hata (PlanRepository.get_plan_by_id): {e}")
+            logger.error(f"Hata (PlanRepository.get_plan_by_id): {e}", exc_info=True)
             return None
 
     def get_plans(self, scope: str = None, year: int = None, month: int = None, folder_id: int = None) -> list:
@@ -176,7 +176,7 @@ class PlanRepository:
             with get_db() as conn:
                 return [Plan.from_row(row) for row in conn.execute(query, params).fetchall()]
         except Exception as e:
-            logger.error(f"Hata (PlanRepository.get_plans): {e}")
+            logger.error(f"Hata (PlanRepository.get_plans): {e}", exc_info=True)
             return []
 
     # --- Yıllık Sayısal Hedef (Yearly Goals) İşlemleri ---
@@ -196,7 +196,7 @@ class PlanRepository:
             with get_db() as conn:
                 conn.execute(sql)
         except Exception as e:
-            logger.error(f"Hata (PlanRepository.ensure_yearly_goals_table_exists): {e}")
+            logger.error(f"Hata (PlanRepository.ensure_yearly_goals_table_exists): {e}", exc_info=True)
 
     def get_yearly_goals(self, year: int) -> list:
         """Belirtilen yıla ait yıllık hedefleri getirir."""
@@ -219,7 +219,7 @@ class PlanRepository:
                     for r in rows
                 ]
         except Exception as e:
-            logger.error(f"Hata (PlanRepository.get_yearly_goals): {e}")
+            logger.error(f"Hata (PlanRepository.get_yearly_goals): {e}", exc_info=True)
             return []
 
     def set_yearly_goal(self, year: int, category: str, target_count: int) -> bool:
@@ -234,7 +234,7 @@ class PlanRepository:
                 conn.execute(sql, (year, category, target_count))
             return True
         except Exception as e:
-            logger.error(f"Hata (PlanRepository.set_yearly_goal): {e}")
+            logger.error(f"Hata (PlanRepository.set_yearly_goal): {e}", exc_info=True)
             return False
 
     def delete_yearly_goal(self, goal_id: int) -> bool:
@@ -244,6 +244,6 @@ class PlanRepository:
                 conn.execute("DELETE FROM yearly_goals WHERE id = ?", (goal_id,))
             return True
         except Exception as e:
-            logger.error(f"Hata (PlanRepository.delete_yearly_goal): {e}")
+            logger.error(f"Hata (PlanRepository.delete_yearly_goal): {e}", exc_info=True)
             return False
 

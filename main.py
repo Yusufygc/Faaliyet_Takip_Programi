@@ -1,7 +1,6 @@
 # main.py
 import sys
 import os
-import traceback
 
 # --- PySide6 / Qt6 Platform Eklentisi & OpenSSL DLL Yolu Yapılandırması ---
 if sys.platform == "win32":
@@ -45,27 +44,30 @@ from PySide6.QtCore import QUrl, Qt, QTimer
 from constants import APP_NAME, APP_TITLE, VERSION
 from database.connection import init_db
 from database.repository import ActivityRepository
-from utils import get_resource_path, get_user_data_dir
-from logger_setup import logger
+from diagnostics import (
+    format_crash_report,
+    install_diagnostics,
+    shutdown_diagnostics,
+    write_crash_log,
+)
+from utils import get_resource_path
+from logger_setup import logger, set_debug_mode, shutdown_logging
 import bridges
 
 STARTUP_UPDATE_CHECK_DELAY_MS = 3000
 
 
-def _get_crash_log_path():
-    return os.path.join(get_user_data_dir(), "crash_log.txt")
-
-
 def log_error(msg):
-    try:
-        with open(_get_crash_log_path(), "a", encoding="utf-8") as f:
-            f.write(msg + "\n")
-    except Exception:
-        pass
+    """Geriye dönük uyumluluk için çökme günlüğüne yazar."""
+    write_crash_log(msg)
 
 
 def main():
     try:
+        if "--debug" in sys.argv:
+            set_debug_mode(True)
+        install_diagnostics()
+
         # High DPI ölçekleme desteği
         QGuiApplication.setHighDpiScaleFactorRoundingPolicy(
             Qt.HighDpiScaleFactorRoundingPolicy.PassThrough
@@ -94,6 +96,9 @@ def main():
 
         # QML Engine ve Köprülerin Başlatılması
         engine = QQmlApplicationEngine()
+        engine.warnings.connect(
+            lambda warnings: [logger.warning("QML uyarısı: %s", w.toString()) for w in warnings]
+        )
 
         qml_dir = get_resource_path("qml")
         engine.addImportPath(qml_dir)
@@ -109,6 +114,8 @@ def main():
         update_bridge = bridges.UpdateBridge()
         update_bridge.quitRequested.connect(app.quit)
         app.aboutToQuit.connect(update_bridge.shutdown)
+        app.aboutToQuit.connect(shutdown_diagnostics)
+        app.aboutToQuit.connect(shutdown_logging)
 
         # QML Context Enjeksiyonu
         ctx = engine.rootContext()
@@ -135,8 +142,8 @@ def main():
         sys.exit(app.exec())
 
     except Exception:
-        err = f"Fatal Startup Error: {traceback.format_exc()}"
-        logger.error(err)
+        err = format_crash_report(*sys.exc_info(), context="fatal_startup")
+        logger.critical("Fatal Startup Error", exc_info=True)
         log_error(err)
         if sys.stderr is not None:
             print(err, file=sys.stderr)

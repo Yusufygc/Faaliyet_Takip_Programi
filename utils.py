@@ -1,6 +1,6 @@
 import sys
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 
 def get_resource_path(relative_path):
     """
@@ -66,6 +66,30 @@ def is_valid_yyyy(date_str):
         return True
     except ValueError:
         return False
+
+def date_prefix_range(date_prefix: str):
+    """'YYYY', 'YYYY-MM' veya 'YYYY-MM-DD' önekini indeks dostu [start, end) aralığına çevirir."""
+    if not date_prefix:
+        return None
+    text = str(date_prefix).strip()
+    if len(text) == 4 and text.isdigit():
+        year = int(text)
+        return f"{year:04d}", f"{year + 1:04d}"
+    if len(text) == 7 and text[4] == "-" and text[:4].isdigit() and text[5:7].isdigit():
+        year, month = int(text[:4]), int(text[5:7])
+        if 1 <= month <= 12:
+            next_year, next_month = (year + 1, 1) if month == 12 else (year, month + 1)
+            return f"{year:04d}-{month:02d}", f"{next_year:04d}-{next_month:02d}"
+        return None
+    if len(text) == 10:
+        try:
+            dt = datetime.strptime(text, "%Y-%m-%d")
+            next_day = (dt + timedelta(days=1)).strftime("%Y-%m-%d")
+            return text, next_day
+        except ValueError:
+            return None
+    return None
+
 
 def is_valid_date(date_str):
     """YYYY-MM-DD veya YYYY-MM formatındaki tarihleri doğrular."""

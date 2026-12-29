@@ -601,8 +601,12 @@ Rectangle {
                         model: root.visibleCategoryRows
 
                         Column {
+                            id: catRowCol
                             width: detailCol.width
                             spacing: 10
+                            property bool expandedA: false
+                            property bool expandedB: false
+                            readonly property int initialChipLimit: 24
 
                             Rectangle {
                                 width: parent.width
@@ -663,7 +667,9 @@ Rectangle {
                                         visible: modelData.itemsA.length > 0
 
                                         Repeater {
-                                            model: modelData.itemsA
+                                            model: catRowCol.expandedA
+                                                ? (modelData.itemsA || [])
+                                                : (modelData.itemsA || []).slice(0, catRowCol.initialChipLimit)
 
                                             Rectangle {
                                                 height: 28
@@ -712,10 +718,40 @@ Rectangle {
                                                 }
                                             }
                                         }
+
+                                        Rectangle {
+                                            visible: (modelData.itemsA || []).length > catRowCol.initialChipLimit
+                                            height: 28
+                                            width: moreAText.implicitWidth + 18
+                                            radius: Theme.radiusSm
+                                            color: moreAMouse.containsMouse ? Theme.bgCardHover : "transparent"
+                                            border.color: Theme.borderLight
+                                            border.width: 1
+
+                                            Text {
+                                                id: moreAText
+                                                anchors.centerIn: parent
+                                                text: catRowCol.expandedA
+                                                    ? "Daha az göster"
+                                                    : ("+" + ((modelData.itemsA || []).length - catRowCol.initialChipLimit) + " daha göster")
+                                                font.pixelSize: Theme.fontXs
+                                                font.weight: Font.Medium
+                                                font.family: Theme.fontFamily
+                                                color: Theme.accentText
+                                            }
+
+                                            MouseArea {
+                                                id: moreAMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: catRowCol.expandedA = !catRowCol.expandedA
+                                            }
+                                        }
                                     }
 
                                     Text {
-                                        visible: modelData.itemsA.length === 0
+                                        visible: (modelData.itemsA || []).length === 0
                                         text: "Kayıt yok"
                                         font.pixelSize: Theme.fontXs + 1
                                         font.family: Theme.fontFamily
@@ -745,7 +781,9 @@ Rectangle {
                                         visible: modelData.itemsB.length > 0
 
                                         Repeater {
-                                            model: modelData.itemsB
+                                            model: catRowCol.expandedB
+                                                ? (modelData.itemsB || [])
+                                                : (modelData.itemsB || []).slice(0, catRowCol.initialChipLimit)
 
                                             Rectangle {
                                                 height: 28
@@ -794,10 +832,40 @@ Rectangle {
                                                 }
                                             }
                                         }
+
+                                        Rectangle {
+                                            visible: (modelData.itemsB || []).length > catRowCol.initialChipLimit
+                                            height: 28
+                                            width: moreBText.implicitWidth + 18
+                                            radius: Theme.radiusSm
+                                            color: moreBMouse.containsMouse ? Theme.bgCardHover : "transparent"
+                                            border.color: Theme.borderLight
+                                            border.width: 1
+
+                                            Text {
+                                                id: moreBText
+                                                anchors.centerIn: parent
+                                                text: catRowCol.expandedB
+                                                    ? "Daha az göster"
+                                                    : ("+" + ((modelData.itemsB || []).length - catRowCol.initialChipLimit) + " daha göster")
+                                                font.pixelSize: Theme.fontXs
+                                                font.weight: Font.Medium
+                                                font.family: Theme.fontFamily
+                                                color: Theme.accentText
+                                            }
+
+                                            MouseArea {
+                                                id: moreBMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: catRowCol.expandedB = !catRowCol.expandedB
+                                            }
+                                        }
                                     }
 
                                     Text {
-                                        visible: modelData.itemsB.length === 0
+                                        visible: (modelData.itemsB || []).length === 0
                                         text: "Kayıt yok"
                                         font.pixelSize: Theme.fontXs + 1
                                         font.family: Theme.fontFamily

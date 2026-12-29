@@ -84,7 +84,7 @@ class SettingsBridge(QObject):
             self._types = self._type_repo.get_all_types()
             self.typesChanged.emit()
         except Exception as e:
-            logger.error(f"SettingsBridge loadTypes error: {e}")
+            logger.error(f"SettingsBridge loadTypes error: {e}", exc_info=True)
 
     @Slot(str, result=bool)
     def addType(self, type_name: str) -> bool:
@@ -131,7 +131,7 @@ class SettingsBridge(QObject):
             self._has_rawg_key = bool(keyring.get_password(SERVICE_NAME, "rawg_api_key"))
             self.apiKeysLoaded.emit()
         except Exception as e:
-            logger.error(f"SettingsBridge loadApiKeys error: {e}")
+            logger.error(f"SettingsBridge loadApiKeys error: {e}", exc_info=True)
 
     @Slot(str, str, result=bool)
     def saveApiKey(self, key_name: str, key_val: str) -> bool:
@@ -152,6 +152,6 @@ class SettingsBridge(QObject):
             self.notification.emit("success", "Kaydedildi", f"{key_name.upper()} API anahtarı güvenli şekilde saklandı.")
             return True
         except Exception as e:
-            logger.error(f"SettingsBridge saveApiKey error: {e}")
+            logger.error(f"SettingsBridge saveApiKey error: {e}", exc_info=True)
             self.notification.emit("error", "Hata", f"API anahtarı kaydedilemedi: {e}")
             return False

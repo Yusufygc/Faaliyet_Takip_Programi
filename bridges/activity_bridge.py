@@ -49,7 +49,9 @@ class ActivityListModel(QAbstractListModel):
         super().__init__(parent)
         self._activities = []
 
-    def rowCount(self, parent=QModelIndex()) -> int:
+    def rowCount(self, parent=None) -> int:
+        if parent is not None and parent.isValid():
+            return 0
         return len(self._activities)
 
     def data(self, index: QModelIndex, role: int = Qt.DisplayRole):
@@ -131,7 +133,8 @@ class ActivityBridge(QObject):
         self._type_filter = "Hepsi"
         self._date_filter = ""
         self._is_loading = False
-        self._added_keys = None  # (tür, isim) çiftleri önbelleği; her liste yenilemesinde sıfırlanır
+        self._added_keys = None  # (tür, isim) çiftleri önbelleği; yalnız add/update/delete sonrası sıfırlanır
+        self._cached_types = None  # availableTypes önbelleği; syncTypes() veya addActivity sonrası sıfırlanır
 
         # İlk veri yüklemesi
         self.loadActivities()
@@ -164,15 +167,21 @@ class ActivityBridge(QObject):
 
     @Property(list, notify=typesChanged)
     def availableTypes(self) -> list:
-        types = self._type_repo.get_all_types()
-        return ["Hepsi"] + types
+        if self._cached_types is None:
+            self._cached_types = ["Hepsi"] + self._type_repo.get_all_types()
+        return self._cached_types
+
+    @Slot()
+    def syncTypes(self):
+        """Tür önbelleğini temizler ve QML bileşenlerine güncel listeyi bildirir."""
+        self._cached_types = None
+        self.typesChanged.emit()
 
     # --- Slotlar: Veri Yükleme & Filtreleme ---
 
     @Slot()
     def loadActivities(self):
         """Mevcut filtrelere göre faaliyet listesini veritabanından çeker."""
-        self._added_keys = None
         self._is_loading = True
         self.activitiesChanged.emit()
 
@@ -193,7 +202,7 @@ class ActivityBridge(QObject):
 
             self._model.set_activities(activities)
         except Exception as e:
-            logger.error(f"ActivityBridge loadActivities error: {e}")
+            logger.error(f"ActivityBridge loadActivities error: {e}", exc_info=True)
             self.errorOccurred.emit(str(e))
         finally:
             self._is_loading = False
@@ -312,7 +321,9 @@ class ActivityBridge(QObject):
 
         success = self._repo.add(activity)
         if success:
-            self._type_repo.add_type(type_val)
+            self._added_keys = None
+            self._cached_types = None
+            self._type_repo.ensure_type_exists(type_val)
             self.activitySaved.emit(True, f"'{name}' başarıyla kaydedildi.", 0)
             self.loadActivities()
             self.typesChanged.emit()
@@ -360,6 +371,7 @@ class ActivityBridge(QObject):
 
         success = self._repo.update(activity)
         if success:
+            self._added_keys = None
             self.activitySaved.emit(True, f"'{name}' başarıyla güncellendi.", act_id)
             self.loadActivities()
             return True
@@ -372,6 +384,7 @@ class ActivityBridge(QObject):
         """Faaliyeti siler."""
         success = self._repo.delete(act_id)
         if success:
+            self._added_keys = None
             self.activityDeleted.emit(True, "Faaliyet başarıyla silindi.")
             self.loadActivities()
             return True
@@ -398,9 +411,5 @@ class ActivityBridge(QObject):
 
     @Slot(str, result=list)
     def getNameSuggestions(self, prefix: str) -> list:
-        """Otomatik tamamlama için kayıtlı isimleri döndürür."""
-        all_names = self._repo.get_unique_names()
-        if not prefix:
-            return all_names[:10]
-        prefix_lower = prefix.lower()
-        return [n for n in all_names if prefix_lower in n.lower()][:10]
+        """Otomatik tamamlama için eşleşen kayıtlı isimleri SQL tarafında sınırlandırarak döndürür."""
+        return self._repo.get_name_suggestions((prefix or "").strip(), limit=10)

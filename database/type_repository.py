@@ -33,7 +33,7 @@ class TypeRepository:
                             pass
                     logger.info("Varsayılan faaliyet türleri eklendi.")
         except Exception as e:
-            logger.error(f"Hata (TypeRepository.ensure_types_table_exists): {e}")
+            logger.error(f"Hata (TypeRepository.ensure_types_table_exists): {e}", exc_info=True)
 
     def normalize_activity_types(self):
         """Veritabanındaki tüm tür isimlerini 'Başlık Düzeni'ne çevirir."""
@@ -65,7 +65,7 @@ class TypeRepository:
                         else:
                             conn.execute("UPDATE activity_types SET name = ? WHERE name = ?", (new_name, old_name))
         except Exception as e:
-            logger.error(f"Hata (TypeRepository.normalize_activity_types): {e}")
+            logger.error(f"Hata (TypeRepository.normalize_activity_types): {e}", exc_info=True)
 
     def synchronize_types(self):
         """Activities tablosunda olup activity_types tablosunda olmayan türleri senkronize eder."""
@@ -87,7 +87,7 @@ class TypeRepository:
                     except Exception:
                         pass
         except Exception as e:
-            logger.error(f"Hata (TypeRepository.synchronize_types): {e}")
+            logger.error(f"Hata (TypeRepository.synchronize_types): {e}", exc_info=True)
 
     def get_all_types(self) -> list:
         """Tüm aktif türleri alfabetik sırayla döndürür (kayıtlı + kullanılan).
@@ -108,8 +108,21 @@ class TypeRepository:
             with get_db() as conn:
                 return [row[0] for row in conn.execute(sql).fetchall()]
         except Exception as e:
-            logger.error(f"Hata (TypeRepository.get_all_types): {e}")
+            logger.error(f"Hata (TypeRepository.get_all_types): {e}", exc_info=True)
             return []
+
+    def ensure_type_exists(self, name: str) -> bool:
+        """Tür yoksa ekler; zaten varsa sessizce atlar (UNIQUE hatası üretmez)."""
+        clean = (name or "").strip()
+        if not clean:
+            return False
+        try:
+            with get_db() as conn:
+                conn.execute("INSERT OR IGNORE INTO activity_types (name) VALUES (?)", (clean,))
+            return True
+        except Exception as e:
+            logger.error(f"Hata (TypeRepository.ensure_type_exists): {e}", exc_info=True)
+            return False
 
     def add_type(self, name: str) -> tuple:
         """Yeni bir tür ekler."""
@@ -118,7 +131,7 @@ class TypeRepository:
                 conn.execute("INSERT INTO activity_types (name) VALUES (?)", (name,))
             return True, "Tür başarıyla eklendi."
         except Exception as e:
-            logger.error(f"Hata (TypeRepository.add_type): {e}")
+            logger.error(f"Hata (TypeRepository.add_type): {e}", exc_info=True)
             if "UNIQUE constraint failed" in str(e):
                 return False, "Bu tür zaten mevcut."
             return False, f"Hata: {e}"
@@ -140,7 +153,7 @@ class TypeRepository:
                     conn.execute("UPDATE activities SET type = ? WHERE type = ?", (new_name, old_name))
                     return True, f"'{old_name}' ismi '{new_name}' olarak değiştirildi."
         except Exception as e:
-            logger.error(f"Hata (TypeRepository.update_type): {e}")
+            logger.error(f"Hata (TypeRepository.update_type): {e}", exc_info=True)
             return False, f"Hata: {e}"
 
     def delete_type(self, name: str) -> tuple:
@@ -150,7 +163,7 @@ class TypeRepository:
                 conn.execute("DELETE FROM activity_types WHERE name = ?", (name,))
             return True, "Tür silindi."
         except Exception as e:
-            logger.error(f"Hata (TypeRepository.delete_type): {e}")
+            logger.error(f"Hata (TypeRepository.delete_type): {e}", exc_info=True)
             return False, f"Hata: {e}"
 
     # --- Ayarlar ---
@@ -167,7 +180,7 @@ class TypeRepository:
             with get_db() as conn:
                 conn.execute(sql)
         except Exception as e:
-            logger.error(f"Hata (TypeRepository.ensure_settings_table_exists): {e}")
+            logger.error(f"Hata (TypeRepository.ensure_settings_table_exists): {e}", exc_info=True)
 
     def get_setting(self, key: str):
         """Belirtilen anahtarın değerini döndürür."""
@@ -176,7 +189,7 @@ class TypeRepository:
                 row = conn.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
             return row[0] if row else None
         except Exception as e:
-            logger.error(f"Hata (TypeRepository.get_setting): {e}")
+            logger.error(f"Hata (TypeRepository.get_setting): {e}", exc_info=True)
             return None
 
     def set_setting(self, key: str, value: str) -> bool:
@@ -186,5 +199,5 @@ class TypeRepository:
                 conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (key, value))
             return True
         except Exception as e:
-            logger.error(f"Hata (TypeRepository.set_setting): {e}")
+            logger.error(f"Hata (TypeRepository.set_setting): {e}", exc_info=True)
             return False

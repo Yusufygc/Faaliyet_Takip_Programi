@@ -9,6 +9,7 @@ from database.connection import get_db
 from database.type_repository import TypeRepository
 from bridges.activity_bridge import get_type_color
 from models import Plan
+from utils import date_prefix_range
 from logger_setup import logger
 
 MONTH_NAMES = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
@@ -58,7 +59,9 @@ class PlanListModel(QAbstractListModel):
         self._plans = []
         self._folder_map = {}
 
-    def rowCount(self, parent=QModelIndex()) -> int:
+    def rowCount(self, parent=None) -> int:
+        if parent is not None and parent.isValid():
+            return 0
         return len(self._plans)
 
     def data(self, index: QModelIndex, role: int = Qt.DisplayRole):
@@ -202,7 +205,7 @@ class PlanBridge(QObject):
             self._folders = folder_list
             self.foldersChanged.emit()
         except Exception as e:
-            logger.error(f"PlanBridge loadFolders error: {e}")
+            logger.error(f"PlanBridge loadFolders error: {e}", exc_info=True)
 
     @Slot()
     def loadPlans(self):
@@ -233,7 +236,7 @@ class PlanBridge(QObject):
             self._model.set_data(filtered, self._folder_map)
             self.plansChanged.emit()
         except Exception as e:
-            logger.error(f"PlanBridge loadPlans error: {e}")
+            logger.error(f"PlanBridge loadPlans error: {e}", exc_info=True)
 
     @Slot(int)
     def setActiveFolder(self, folder_id: int):
@@ -396,19 +399,20 @@ class PlanBridge(QObject):
         """Yıllık hedefleri ve activities tablosundan canlı ilerleme sayılarını yükler."""
         try:
             goals = self._repo.get_yearly_goals(self._goals_year)
-            year_prefix = f"{self._goals_year}%"
+            bounds = date_prefix_range(str(self._goals_year))
             counts_by_type = {}
             total_year = 0
-            with get_db() as conn:
-                rows = conn.execute(
-                    "SELECT type, COUNT(*) AS cnt FROM activities WHERE date LIKE ? GROUP BY type",
-                    (year_prefix,),
-                ).fetchall()
-                for r in rows:
-                    t_key = (r["type"] or "").strip().casefold()
-                    cnt = int(r["cnt"])
-                    counts_by_type[t_key] = counts_by_type.get(t_key, 0) + cnt
-                    total_year += cnt
+            if bounds:
+                with get_db() as conn:
+                    rows = conn.execute(
+                        "SELECT type, COUNT(*) AS cnt FROM activities WHERE date >= ? AND date < ? GROUP BY type",
+                        bounds,
+                    ).fetchall()
+                    for r in rows:
+                        t_key = (r["type"] or "").strip().casefold()
+                        cnt = int(r["cnt"])
+                        counts_by_type[t_key] = counts_by_type.get(t_key, 0) + cnt
+                        total_year += cnt
 
             enriched = []
             for g in goals:
@@ -430,7 +434,7 @@ class PlanBridge(QObject):
             self._yearly_goals = enriched
             self.yearlyGoalsChanged.emit()
         except Exception as e:
-            logger.error(f"PlanBridge loadYearlyGoals error: {e}")
+            logger.error(f"PlanBridge loadYearlyGoals error: {e}", exc_info=True)
 
     @Slot(int, str, int, result=bool)
     def saveYearlyGoal(self, year: int, category: str, target_count: int) -> bool:

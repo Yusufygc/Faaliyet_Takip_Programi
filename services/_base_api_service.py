@@ -25,18 +25,38 @@ _BASE_DELAY = 1.0  # saniye
 _MIN_REQUEST_INTERVAL = 0.4  # saniye
 _last_request_times: dict[str, float] = {}
 _throttle_lock = threading.Lock()
+_session_lock = threading.Lock()
+_shared_session: requests.Session | None = None
+
+
+def _get_session() -> requests.Session:
+    """Paylaşılan HTTP Session (TCP/TLS connection pooling)."""
+    global _shared_session
+    if _shared_session is None:
+        with _session_lock:
+            if _shared_session is None:
+                import requests
+
+                session = requests.Session()
+                session.headers.update(_HEADERS)
+                _shared_session = session
+    return _shared_session
 
 
 def _throttle(url: str) -> None:
-    """Aynı host'a art arda istek arasında en az _MIN_REQUEST_INTERVAL bekletir."""
+    """Aynı host'a art arda istek arasında en az _MIN_REQUEST_INTERVAL bekletir.
+
+    Kilit içinde yalnızca izin zaman damgası rezerve edilir; uyuma kilit dışında yapılır
+    ki farklı host'lar ve paralel iş parçacıkları birbirini bloke etmesin."""
     from urllib.parse import urlparse
     host = urlparse(url).netloc
     with _throttle_lock:
         now = time.monotonic()
-        wait = _MIN_REQUEST_INTERVAL - (now - _last_request_times.get(host, 0))
-        if wait > 0:
-            time.sleep(wait)
-        _last_request_times[host] = time.monotonic()
+        next_allowed = max(now, _last_request_times.get(host, 0.0) + _MIN_REQUEST_INTERVAL)
+        wait = next_allowed - now
+        _last_request_times[host] = next_allowed
+    if wait > 0:
+        time.sleep(wait)
 
 
 _TMDB_BASE = "https://api.themoviedb.org/3"
@@ -83,11 +103,12 @@ class _BaseApiService:
         """
         import requests  # ağır import; ilk istekte yüklenir
 
+        session = _get_session()
         last_exc = None
         for attempt in range(_MAX_RETRIES):
             _throttle(url)
             try:
-                resp = requests.get(url, params=params, headers=_HEADERS, timeout=timeout)
+                resp = session.get(url, params=params, headers=_HEADERS, timeout=timeout)
             except requests.Timeout:
                 delay = _BASE_DELAY * (2 ** attempt)
                 logger.warning(f"Timeout ({attempt + 1}/{_MAX_RETRIES}): {url}")
@@ -104,7 +125,7 @@ class _BaseApiService:
                 continue
             except requests.RequestException as e:
                 logger.error(f"Ağ hatası: {url}: {e}")
-                raise ApiError(f"Ağ hatası: {url}: {e}")
+                raise ApiError(f"Ağ hatası: {url}: {e}") from e
 
             if resp.status_code == 429:
                 retry_after = float(resp.headers.get('Retry-After', _BASE_DELAY * (2 ** attempt)))

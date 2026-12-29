@@ -5,6 +5,7 @@ import sys
 from PySide6.QtCore import QObject, Signal, Slot, Property, QUrl
 from PySide6.QtGui import QDesktopServices
 from constants import APP_NAME, APP_TITLE, VERSION
+from logger_setup import logger
 
 
 class AppBridge(QObject):
@@ -70,4 +71,5 @@ class AppBridge(QObject):
             else:
                 subprocess.Popen(["xdg-open", file_path])
         except Exception as e:
+            logger.error(f"AppBridge openFile error: {e}", exc_info=True)
             self.toastRequested.emit("error", "Hata", f"Dosya açılamadı: {e}")

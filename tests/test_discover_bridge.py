@@ -142,8 +142,13 @@ def test_has_activity_ignores_case_and_turkish_letters(monkeypatch: pytest.Monke
     assert activities.hasActivity("Hades", "Film") is False  # tür farklı
     assert activities.hasActivity("Bilinmeyen", "Film") is False
 
-    activities.loadActivities()  # liste yenilenince önbellek sıfırlanır
-    assert activities._added_keys is None
+    activities.loadActivities()  # yalnız arama/filtre/sayfa yenilemede önbellek korunur
+    assert activities._added_keys is not None
+
+    monkeypatch.setattr(activities._repo, "add", lambda _act: True)
+    monkeypatch.setattr(activities._type_repo, "ensure_type_exists", lambda _t: True)
+    assert activities.addActivity("Film", "Yeni Kayıt", "2026-05-01", "", 8.0) is True
+    assert activities._added_keys is None  # kayıt değişikliği önbelleği geçersiz kılar
 
 
 def _settle(model: db.DiscoverBridge) -> None:

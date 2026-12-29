@@ -6,6 +6,26 @@ Bağlantılar: [[index]] | [[Rules]]
 
 ---
 
+## [2026-12-29] UPDATE | Zaman karmaşıklığı, bellek maliyeti ve optimizasyon iyileştirmeleri
+
+- **SQLite & sorgular (`utils.py`, `database/connection.py`, `database/repository.py`, `database/type_repository.py`, `database/discover_cache.py`, `bridges/plan_bridge.py`):** `date_prefix_range()` ile 9 `WHERE date LIKE ?` sorgusu B-Tree aralığına (`date >= ? AND date < ?`) çevrildi; `idx_activities_type_lower` ifade indeksi eklendi (`lower(type)` aramaları `SCAN` yerine `SEARCH`). `get_name_suggestions(prefix, limit=10)` SQL tarafında süzüyor (10k satırda `22.48 ms / 3,881.7 KB` -> `3.53 ms / 6.9 KB`). `ensure_type_exists()` (`INSERT OR IGNORE`) ile her yeni kayıtta oluşan sahte `UNIQUE` error traceback'leri giderildi. `PRAGMA journal_mode=WAL;` yalnız `init_db()`'de çalıştırılır. `DiscoverCache.purge_expired()` açılışta süresi dolmuş kayıtları temizler.
+- **Bridge & girdi debounce (`bridges/activity_bridge.py`, `bridges/stats_bridge.py`, `qml/modals/ActivityFormModal.qml`):** `_added_keys` önbelleği yalnız `add`/`update`/`delete` sonrası sıfırlanır; `availableTypes` (+ eksik `syncTypes()` slotu) ve `availableYears` önbelleklendi; `ActivityFormModal` otomatik tamamlamaya 150 ms debounce eklendi.
+- **Ağ & eşzamanlılık (`services/_base_api_service.py`, `services/cover_fetch_service.py`):** `_throttle()` kilidi uyuma öncesi bırakacak şekilde yeniden yazıldı (farklı host'lar birbirini bloklamaz). Paylaşılan `requests.Session()` (keep-alive) eklendi. `CoverFetchService` sınırlı LRU (500) ve in-flight deduplication kazandı.
+- **QML bellek & büyük liste (`qml/modals/MediaPreviewModal.qml`, `qml/modals/RandomPickModal.qml`, `qml/views/CompareView.qml`):** 4 uzak `Image` bloğuna `sourceSize.width` eklendi; `CompareView` kategori başına ilk 24 rozeti gösterip `"+X daha göster"` ile açılıyor.
+- **Testler:** `test_discover_bridge.py` güncellendi; `test_repositories.py` ve `test_services_core.py` içine yeni optimizasyon testleri eklendi.
+
+---
+
+## [2026-12-29] UPDATE | Loglama, hata ayıklama, exception hiyerarşisi ve test altyapısı güçlendirildi
+
+- **Exception hiyerarşisi (`exceptions.py`, `services/update_service.py`, `database/connection.py`):** `AppError` artık opsiyonel `user_message` alanını taşıyor; `ConfigurationError` ve `PDFExportError` eklendi. `UpdateError` `AppError`'dan türetildi. `init_db()` hata durumunda sessizce yutmak yerine `DatabaseError` fırlatıyor. `database/connection.py` içinde `PRAGMA foreign_keys=ON;` etkinleştirildi (klasör silindiğinde `plans.folder_id` `ON DELETE SET NULL` çalışsın diye).
+- **Loglama çekirdeği (`logger_setup.py`):** İdempotent `setup_logger()`, çalışma zamanı `set_debug_mode()` (`FAALIYETTAKIP_DEBUG` / `--debug`), `--windowed` güvenli konsol handler'ı, thread ve satır numaralı format, `bridges`/`database`/`services` alt logger yönlendirmesi (`update_service` ve `update_bridge` logları artık `app.log`'a akıyor) ve `SensitiveDataFilter` / `redact_text` (`api_key`, `key`, `token`, `Bearer`) eklendi.
+- **Tanı ve çökme kancaları (`diagnostics.py`, `main.py`, `bridges/`, `database/`):** `sys.excepthook`, `threading.excepthook`, `faulthandler` (2 MB rotasyonlu `crash_log.txt`), `qInstallMessageHandler` (`<APP_NAME>.qt`), `engine.warnings` loglama, açılış ortam özeti eklendi. `bridges/` ve `database/` altındaki `logger.error` çağrılarına `exc_info=True` eklendi (`app_bridge.openFile` dahil).
+- **Kalite ve testler (`ruff.toml`, `pytest.ini`, `tests/`):** Ruff `select = ["E9", "F", "B"]` etkinleştirildi ve 3 Bugbear bulgusu giderildi (`ActivityListModel.rowCount`, `PlanListModel.rowCount`, `_base_api_service.py` `raise ... from e`). `tests/conftest.py` içine `QSettings` INI yalıtımı ve oturum sonu geçici klasör temizliği eklendi. 4 yeni test paketi (`test_logging_and_diagnostics.py`, `test_repositories.py`, `test_services_core.py`, `test_qml_smoke.py`) eklendi (126 -> 149 test).
+- Kararlı exe dosyalarına (`packaging/launcher.py`, `packaging/launcher_version_info.txt`, `build_exe.py`) ve kilit dosyalarına dokunulmadı. Opsiyonel Ayarlar "Hata Ayıklama" kartı kapsam dışı bırakıldı.
+
+---
+
 ## [2026-10-31] UPDATE | v2.1.1: +18 onay penceresi metni sadeleştirildi
 
 - Onay penceresi artık açık terimler (porno/hentai) yazmıyor: "+18 içerik açılırsa Keşfet'te yetişkinlere yönelik içerikler de listelenebilir. Göstermek istiyor musunuz?" (`DiscoverView.qml`). Süzme davranışı değişmedi.

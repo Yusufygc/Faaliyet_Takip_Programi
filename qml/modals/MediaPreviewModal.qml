@@ -201,6 +201,7 @@ Rectangle {
                             anchors.fill: parent
                             source: root.currentItem ? (root.currentItem.poster || root.currentItem.image || "") : ""
                             fillMode: Image.PreserveAspectCrop
+                            sourceSize.width: 480
                             asynchronous: true
                         }
 
@@ -208,6 +209,7 @@ Rectangle {
                             anchors.fill: parent
                             source: root.currentItem ? Theme.categoryCover(root.currentItem.category) : ""
                             fillMode: Image.PreserveAspectCrop
+                            sourceSize.width: 480
                             asynchronous: true
                             visible: previewPosterImg.status !== Image.Ready && String(source) !== ""
                         }
@@ -384,6 +386,7 @@ Rectangle {
                                         anchors.fill: parent
                                         source: modelData.poster || modelData.image || ""
                                         fillMode: Image.PreserveAspectCrop
+                                        sourceSize.width: 260
                                         asynchronous: true
                                     }
 
@@ -391,6 +394,7 @@ Rectangle {
                                         anchors.fill: parent
                                         source: Theme.categoryCover(modelData.category || "")
                                         fillMode: Image.PreserveAspectCrop
+                                        sourceSize.width: 260
                                         asynchronous: true
                                         visible: simPosterImg.status !== Image.Ready && String(source) !== ""
                                     }

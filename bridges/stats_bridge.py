@@ -33,7 +33,7 @@ class PdfWorker(QRunnable):
             )
             self.callback(success, message, self.target_path)
         except Exception as e:
-            logger.error(f"PdfWorker error: {e}")
+            logger.error(f"PdfWorker error: {e}", exc_info=True)
             self.callback(False, str(e), self.target_path)
 
 
@@ -72,6 +72,7 @@ class StatsBridge(QObject):
         self._trend_monthly_avg = 0.0
         self._trend_peak_month_name = "-"
         self._trend_peak_month_count = 0
+        self._available_years = []
 
         self.loadStats(self._date_prefix, False, False)
         self.loadTrend(self._trend_year, "Hepsi")
@@ -148,8 +149,7 @@ class StatsBridge(QObject):
     def trendPeakMonthCount(self) -> int:
         return self._trend_peak_month_count
 
-    @Property(list, notify=statsLoaded)
-    def availableYears(self) -> list:
+    def _refresh_available_years(self) -> None:
         cy = datetime.now().year
         years = set(range(cy - 4, cy + 2))
         try:
@@ -158,7 +158,13 @@ class StatsBridge(QObject):
                     years.add(int(p))
         except Exception:
             pass
-        return [str(y) for y in range(min(years), max(years) + 1)]
+        self._available_years = [str(y) for y in range(min(years), max(years) + 1)]
+
+    @Property(list, notify=statsLoaded)
+    def availableYears(self) -> list:
+        if not self._available_years:
+            self._refresh_available_years()
+        return self._available_years
 
 
     # --- İstatistik Yükleme Metodu ---
@@ -244,8 +250,9 @@ class StatsBridge(QObject):
             ]
 
         except Exception as e:
-            logger.error(f"StatsBridge loadStats error: {e}")
+            logger.error(f"StatsBridge loadStats error: {e}", exc_info=True)
         finally:
+            self._refresh_available_years()
             self.statsLoaded.emit()
 
     @Slot(str, result=list)
@@ -260,7 +267,7 @@ class StatsBridge(QObject):
             )
             return [{"name": row[0], "date": row[1]} for row in raw_details]
         except Exception as e:
-            logger.error(f"StatsBridge getCategoryDetails error: {e}")
+            logger.error(f"StatsBridge getCategoryDetails error: {e}", exc_info=True)
             return []
 
     @Slot(int, str)
@@ -298,7 +305,7 @@ class StatsBridge(QObject):
                 for m in range(1, 13)
             ]
         except Exception as e:
-            logger.error(f"StatsBridge loadTrend error: {e}")
+            logger.error(f"StatsBridge loadTrend error: {e}", exc_info=True)
         finally:
             self.trendLoaded.emit()
 
@@ -310,7 +317,7 @@ class StatsBridge(QObject):
             rows = self._repo.get_activity_details_by_month(year_month, cat_param)
             return [{"name": r[0], "date": r[1]} for r in rows]
         except Exception as e:
-            logger.error(f"StatsBridge getMonthDetails error: {e}")
+            logger.error(f"StatsBridge getMonthDetails error: {e}", exc_info=True)
             return []
 
     # --- ✨ 2. UX Değişikliği: PDF Rapor Entegrasyonu ---

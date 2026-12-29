@@ -176,7 +176,7 @@ class CompareBridge(QObject):
             self._category_rows = cat_rows
             self._max_cat_count = max_cnt
         except Exception as e:
-            logger.error(f"CompareBridge compare error: {e}")
+            logger.error(f"CompareBridge compare error: {e}", exc_info=True)
             self._columns = []
             self._items_a = []
             self._items_b = []

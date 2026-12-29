@@ -12,6 +12,7 @@ class DiscoverCache:
 
     def __init__(self):
         self.ensure_table_exists()
+        self.purge_expired()
 
     def ensure_table_exists(self) -> None:
         sql = '''
@@ -26,7 +27,7 @@ class DiscoverCache:
             with get_db() as conn:
                 conn.execute(sql)
         except Exception as e:
-            logger.error(f"Hata (DiscoverCache.ensure_table_exists): {e}")
+            logger.error(f"Hata (DiscoverCache.ensure_table_exists): {e}", exc_info=True)
 
     def get(self, key: str) -> Optional[Any]:
         now = time.time()
@@ -44,7 +45,7 @@ class DiscoverCache:
                     return None
             return json.loads(payload)
         except Exception as e:
-            logger.error(f"Hata (DiscoverCache.get): {e}")
+            logger.error(f"Hata (DiscoverCache.get): {e}", exc_info=True)
             return None
 
     def set(self, key: str, payload: Any, ttl_sec: int) -> bool:
@@ -60,7 +61,7 @@ class DiscoverCache:
                 )
             return True
         except Exception as e:
-            logger.error(f"Hata (DiscoverCache.set): {e}")
+            logger.error(f"Hata (DiscoverCache.set): {e}", exc_info=True)
             return False
 
     def delete_prefix(self, prefix: str) -> bool:
@@ -69,8 +70,18 @@ class DiscoverCache:
                 conn.execute("DELETE FROM discover_cache WHERE cache_key LIKE ?", (f"{prefix}%",))
             return True
         except Exception as e:
-            logger.error(f"Hata (DiscoverCache.delete_prefix): {e}")
+            logger.error(f"Hata (DiscoverCache.delete_prefix): {e}", exc_info=True)
             return False
+
+    def purge_expired(self) -> int:
+        """Süresi dolmuş önbellek kayıtlarını toplu temizler ve silinen satır sayısını döndürür."""
+        try:
+            with get_db() as conn:
+                cur = conn.execute("DELETE FROM discover_cache WHERE expires_at <= ?", (time.time(),))
+                return cur.rowcount or 0
+        except Exception as e:
+            logger.error(f"Hata (DiscoverCache.purge_expired): {e}", exc_info=True)
+            return 0
 
     def clear(self) -> bool:
         try:
@@ -78,5 +89,5 @@ class DiscoverCache:
                 conn.execute("DELETE FROM discover_cache")
             return True
         except Exception as e:
-            logger.error(f"Hata (DiscoverCache.clear): {e}")
+            logger.error(f"Hata (DiscoverCache.clear): {e}", exc_info=True)
             return False

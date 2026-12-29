@@ -18,6 +18,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from exceptions import AppError
 from utils import get_user_data_dir
 from version import APP_NAME, RELEASE_REPO, __version__
 
@@ -44,7 +45,7 @@ Opener = Callable[[urllib.request.Request], AbstractContextManager[Any]]
 ProgressCallback = Callable[[int, int], None]
 
 
-class UpdateError(Exception):
+class UpdateError(AppError):
     """Güncelleme denetimi/indirmesi başarısız (kullanıcıya gösterilebilir Türkçe mesajla)."""
 
 

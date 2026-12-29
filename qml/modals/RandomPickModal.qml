@@ -136,6 +136,7 @@ Rectangle {
                         anchors.fill: parent
                         source: root.currentItem ? (root.currentItem.poster || root.currentItem.image || "") : ""
                         fillMode: Image.PreserveAspectCrop
+                        sourceSize.width: 480
                         asynchronous: true
                     }
 
@@ -143,6 +144,7 @@ Rectangle {
                         anchors.fill: parent
                         source: root.currentItem ? Theme.categoryCover(root.currentItem.category) : ""
                         fillMode: Image.PreserveAspectCrop
+                        sourceSize.width: 480
                         asynchronous: true
                         visible: randPosterImg.status !== Image.Ready && String(source) !== ""
                     }

@@ -1,7 +1,7 @@
 # database/repository.py
 from .connection import get_db
 from models import Activity, ActivityFilter
-from utils import is_valid_yyyymm, is_valid_yyyy
+from utils import date_prefix_range, is_valid_yyyymm, is_valid_yyyy
 from logger_setup import logger
 from typing import Optional, Tuple, List
 
@@ -35,6 +35,10 @@ class ActivityRepository:
                     cursor.execute("CREATE INDEX idx_activities_type ON activities(type)")
                     logger.info("İndeks oluşturuldu: idx_activities_type")
 
+                if "idx_activities_type_lower" not in indexes:
+                    cursor.execute("CREATE INDEX IF NOT EXISTS idx_activities_type_lower ON activities(lower(type))")
+                    logger.info("İndeks oluşturuldu: idx_activities_type_lower")
+
                 cursor.execute("PRAGMA table_info(plans)")
                 plan_columns = [row[1] for row in cursor.fetchall()]
 
@@ -48,7 +52,7 @@ class ActivityRepository:
                     logger.info(f"Tarih formati normalize edildi: {normalized} kayit YYYY-MM -> YYYY-MM-01")
 
         except Exception as e:
-            logger.error(f"Hata (ActivityRepository.check_and_migrate_schema): {e}")
+            logger.error(f"Hata (ActivityRepository.check_and_migrate_schema): {e}", exc_info=True)
 
     def add(self, activity: Activity) -> bool:
         """Yeni bir faaliyeti veritabanına ekler."""
@@ -65,7 +69,7 @@ class ActivityRepository:
             logger.info(f"Yeni faaliyet eklendi: {activity.name} ({activity.type})")
             return True
         except Exception as e:
-            logger.error(f"Hata (ActivityRepository.add): {e}")
+            logger.error(f"Hata (ActivityRepository.add): {e}", exc_info=True)
             return False
 
     def update(self, activity: Activity) -> bool:
@@ -85,7 +89,7 @@ class ActivityRepository:
             logger.info(f"Faaliyet güncellendi: ID {activity.id} - {activity.name}")
             return True
         except Exception as e:
-            logger.error(f"Hata (ActivityRepository.update): {e}")
+            logger.error(f"Hata (ActivityRepository.update): {e}", exc_info=True)
             return False
 
     def delete(self, activity_id: int) -> bool:
@@ -96,7 +100,7 @@ class ActivityRepository:
             logger.info(f"Faaliyet silindi: ID {activity_id}")
             return True
         except Exception as e:
-            logger.error(f"Hata (ActivityRepository.delete): {e}")
+            logger.error(f"Hata (ActivityRepository.delete): {e}", exc_info=True)
             return False
 
     def get_by_id(self, activity_id: int) -> Optional[Activity]:
@@ -107,7 +111,7 @@ class ActivityRepository:
                 row = conn.execute(sql, (activity_id,)).fetchone()
             return Activity.from_row(row) if row else None
         except Exception as e:
-            logger.error(f"Hata (ActivityRepository.get_by_id): {e}")
+            logger.error(f"Hata (ActivityRepository.get_by_id): {e}", exc_info=True)
             return None
 
     def get_all_filtered(self, filter_obj: ActivityFilter) -> Tuple[List[Activity], int]:
@@ -155,7 +159,7 @@ class ActivityRepository:
             return [Activity.from_row(row) for row in rows], total_count
 
         except Exception as e:
-            logger.error(f"Hata (ActivityRepository.get_all_filtered): {e}")
+            logger.error(f"Hata (ActivityRepository.get_all_filtered): {e}", exc_info=True)
             return [], 0
 
     def get_unique_names(self) -> list:
@@ -165,7 +169,27 @@ class ActivityRepository:
             with get_db() as conn:
                 return [row[0] for row in conn.execute(sql).fetchall()]
         except Exception as e:
-            logger.error(f"Hata (ActivityRepository.get_unique_names): {e}")
+            logger.error(f"Hata (ActivityRepository.get_unique_names): {e}", exc_info=True)
+            return []
+
+    def get_name_suggestions(self, prefix: str = "", limit: int = 10) -> list:
+        """Otomatik tamamlama için eşleşen en fazla `limit` benzersiz faaliyet adını SQL tarafında döndürür."""
+        clean = (prefix or "").strip()
+        try:
+            with get_db() as conn:
+                if clean:
+                    rows = conn.execute(
+                        "SELECT DISTINCT name FROM activities WHERE lower(name) LIKE lower(?) ORDER BY name ASC LIMIT ?",
+                        (f"%{clean}%", limit),
+                    ).fetchall()
+                else:
+                    rows = conn.execute(
+                        "SELECT DISTINCT name FROM activities ORDER BY name ASC LIMIT ?",
+                        (limit,),
+                    ).fetchall()
+                return [row[0] for row in rows]
+        except Exception as e:
+            logger.error(f"Hata (ActivityRepository.get_name_suggestions): {e}", exc_info=True)
             return []
 
     def get_top_titles(self, activity_type: str, limit: int = 3, min_rating: int = 8) -> list:
@@ -178,7 +202,7 @@ class ActivityRepository:
             with get_db() as conn:
                 return [row[0] for row in conn.execute(sql, (activity_type, min_rating, limit)).fetchall()]
         except Exception as e:
-            logger.error(f"Hata (ActivityRepository.get_top_titles): {e}")
+            logger.error(f"Hata (ActivityRepository.get_top_titles): {e}", exc_info=True)
             return []
 
     def get_rated_activities(self, activity_type: str, limit: int = 50) -> list:
@@ -192,7 +216,7 @@ class ActivityRepository:
             with get_db() as conn:
                 return [(row[0], row[1], row[2]) for row in conn.execute(sql, (activity_type, limit)).fetchall()]
         except Exception as e:
-            logger.error(f"Hata (ActivityRepository.get_rated_activities): {e}")
+            logger.error(f"Hata (ActivityRepository.get_rated_activities): {e}", exc_info=True)
             return []
 
     def get_type_name_pairs(self) -> list:
@@ -201,7 +225,7 @@ class ActivityRepository:
             with get_db() as conn:
                 return [(row[0], row[1]) for row in conn.execute("SELECT type, name FROM activities").fetchall()]
         except Exception as e:
-            logger.error(f"Hata (ActivityRepository.get_type_name_pairs): {e}")
+            logger.error(f"Hata (ActivityRepository.get_type_name_pairs): {e}", exc_info=True)
             return []
 
     # --- İstatistik, Karşılaştırma ve Rapor Sorguları ---
@@ -212,15 +236,15 @@ class ActivityRepository:
         params = []
 
         if not ignore_dates:
-            if year_only:
-                if not date_prefix or not is_valid_yyyy(date_prefix): return []
-                query += " WHERE date LIKE ?"
-                params.append(date_prefix + "%")
-            else:
-                if not date_prefix or not is_valid_yyyymm(date_prefix): return []
-                # O(N) Table Scan'i önlemek için substr() yerine LIKE kullanıldı
-                query += " WHERE date LIKE ?"
-                params.append(date_prefix + "%")
+            if year_only and (not date_prefix or not is_valid_yyyy(date_prefix)):
+                return []
+            if not year_only and (not date_prefix or not is_valid_yyyymm(date_prefix)):
+                return []
+            bounds = date_prefix_range(date_prefix)
+            if not bounds:
+                return []
+            query += " WHERE date >= ? AND date < ?"
+            params.extend(bounds)
 
         query += " GROUP BY type ORDER BY COUNT(*) DESC"
 
@@ -228,23 +252,26 @@ class ActivityRepository:
             with get_db() as conn:
                 return conn.execute(query, params).fetchall()
         except Exception as e:
-            logger.error(f"Hata (ActivityRepository.get_stats_by_type): {e}")
+            logger.error(f"Hata (ActivityRepository.get_stats_by_type): {e}", exc_info=True)
             return []
 
     def get_monthly_category_distribution(self, year: int) -> list:
         """Yığılmış alan grafiği için ay + tür kırılımlı aktivite sayıları. Dönüş: [(ay, tür, sayı), ...]"""
+        bounds = date_prefix_range(str(year))
+        if not bounds:
+            return []
         query = """
             SELECT CAST(substr(date, 6, 2) AS INTEGER) as month, type, COUNT(*)
             FROM activities
-            WHERE date LIKE ?
+            WHERE date >= ? AND date < ?
             GROUP BY month, type
             ORDER BY month
         """
         try:
             with get_db() as conn:
-                return conn.execute(query, (str(year) + '%',)).fetchall()
+                return conn.execute(query, bounds).fetchall()
         except Exception as e:
-            logger.error(f"Hata (ActivityRepository.get_monthly_category_distribution): {e}")
+            logger.error(f"Hata (ActivityRepository.get_monthly_category_distribution): {e}", exc_info=True)
             return []
 
     def get_details_for_type(self, activity_type: str, date_prefix: str = "", year_only: bool = False, ignore_dates: bool = False) -> list:
@@ -253,15 +280,15 @@ class ActivityRepository:
         params = [activity_type.lower()]
 
         if not ignore_dates:
-            if year_only:
-                if not date_prefix or not is_valid_yyyy(date_prefix): return []
-                query += " AND date LIKE ?"
-                params.append(date_prefix + "%")
-            else:
-                if not date_prefix or not is_valid_yyyymm(date_prefix): return []
-                # O(N) Table Scan'i önlemek için substr() yerine LIKE kullanıldı
-                query += " AND date LIKE ?"
-                params.append(date_prefix + "%")
+            if year_only and (not date_prefix or not is_valid_yyyy(date_prefix)):
+                return []
+            if not year_only and (not date_prefix or not is_valid_yyyymm(date_prefix)):
+                return []
+            bounds = date_prefix_range(date_prefix)
+            if not bounds:
+                return []
+            query += " AND date >= ? AND date < ?"
+            params.extend(bounds)
 
         query += " ORDER BY date DESC"
 
@@ -269,31 +296,38 @@ class ActivityRepository:
             with get_db() as conn:
                 return conn.execute(query, params).fetchall()
         except Exception as e:
-            logger.error(f"Hata (ActivityRepository.get_details_for_type): {e}")
+            logger.error(f"Hata (ActivityRepository.get_details_for_type): {e}", exc_info=True)
             return []
 
     def get_comparison_data(self, date_prefix: str) -> list:
         """ComparePage için (tür, isim) listesini çeker."""
+        bounds = date_prefix_range(date_prefix)
+        if not bounds:
+            return []
         try:
             with get_db() as conn:
                 return conn.execute(
-                    "SELECT type, name FROM activities WHERE date LIKE ?",
-                    (f"{date_prefix}%",)
+                    "SELECT type, name FROM activities WHERE date >= ? AND date < ?",
+                    bounds,
                 ).fetchall()
         except Exception as e:
-            logger.error(f"Hata (ActivityRepository.get_comparison_data): {e}")
+            logger.error(f"Hata (ActivityRepository.get_comparison_data): {e}", exc_info=True)
             return []
 
     def get_comparison_detailed(self, date_prefix: str) -> list:
         """CompareView için (tür, isim, puan, tarih) listesini çeker."""
+        bounds = date_prefix_range(date_prefix)
+        if not bounds:
+            return []
         try:
             with get_db() as conn:
                 return conn.execute(
-                    "SELECT type, name, rating, date FROM activities WHERE date LIKE ? ORDER BY COALESCE(rating, 0) DESC, name ASC",
-                    (f"{date_prefix}%",)
+                    "SELECT type, name, rating, date FROM activities WHERE date >= ? AND date < ? "
+                    "ORDER BY COALESCE(rating, 0) DESC, name ASC",
+                    bounds,
                 ).fetchall()
         except Exception as e:
-            logger.error(f"Hata (ActivityRepository.get_comparison_detailed): {e}")
+            logger.error(f"Hata (ActivityRepository.get_comparison_detailed): {e}", exc_info=True)
             return []
 
     def get_available_periods(self, period_type: str = "month") -> list:
@@ -308,28 +342,41 @@ class ActivityRepository:
             with get_db() as conn:
                 return [row[0] for row in conn.execute(query).fetchall()]
         except Exception as e:
-            logger.error(f"Hata (ActivityRepository.get_available_periods): {e}")
+            logger.error(f"Hata (ActivityRepository.get_available_periods): {e}", exc_info=True)
             return []
 
     def get_detailed_data_for_pdf(self, date_prefix: str) -> list:
         """PDF Raporu için tüm detaylı veriyi çeker."""
-        query = "SELECT type, name, date, comment, rating, id, end_date FROM activities WHERE date LIKE ? ORDER BY date, type, name"
+        params: tuple = ()
+        if date_prefix:
+            bounds = date_prefix_range(date_prefix)
+            if not bounds:
+                return []
+            query = (
+                "SELECT type, name, date, comment, rating, id, end_date FROM activities "
+                "WHERE date >= ? AND date < ? ORDER BY date, type, name"
+            )
+            params = bounds
+        else:
+            query = "SELECT type, name, date, comment, rating, id, end_date FROM activities ORDER BY date, type, name"
         try:
             with get_db() as conn:
-                return conn.execute(query, (f"{date_prefix}%",)).fetchall()
+                return conn.execute(query, params).fetchall()
         except Exception as e:
-            logger.error(f"Hata (ActivityRepository.get_detailed_data_for_pdf): {e}")
+            logger.error(f"Hata (ActivityRepository.get_detailed_data_for_pdf): {e}", exc_info=True)
             return []
 
     def get_monthly_activity_counts(self, year: int, category: str = None) -> list:
         """Trend Analizi için aylık aktivite sayılarını çeker. Dönüş: [(ay_numarası, sayi), ...]"""
-        # O(N) Table Scan'i önlemek için substr() yerine LIKE kullanıldı
+        bounds = date_prefix_range(str(year))
+        if not bounds:
+            return []
         query = """
             SELECT CAST(substr(date, 6, 2) AS INTEGER) as month, COUNT(*)
             FROM activities
-            WHERE date LIKE ?
+            WHERE date >= ? AND date < ?
         """
-        params = [str(year) + '%']
+        params = list(bounds)
 
         if category and category != "Hepsi":
             query += " AND type = ?"
@@ -341,14 +388,16 @@ class ActivityRepository:
             with get_db() as conn:
                 return conn.execute(query, params).fetchall()
         except Exception as e:
-            logger.error(f"Hata (ActivityRepository.get_monthly_activity_counts): {e}")
+            logger.error(f"Hata (ActivityRepository.get_monthly_activity_counts): {e}", exc_info=True)
             return []
 
     def get_activity_details_by_month(self, date_str: str, category: str = None) -> list:
         """Belirli bir aydaki aktivitelerin detaylarını getirir. Dönüş: [(name, date), ...]"""
-        # O(N) Table Scan'i önlemek için substr() yerine LIKE kullanıldı
-        query = "SELECT name, date FROM activities WHERE date LIKE ?"
-        params = [date_str + '%']
+        bounds = date_prefix_range(date_str)
+        if not bounds:
+            return []
+        query = "SELECT name, date FROM activities WHERE date >= ? AND date < ?"
+        params = list(bounds)
 
         if category and category != "Hepsi":
             query += " AND type = ?"
@@ -360,6 +409,6 @@ class ActivityRepository:
             with get_db() as conn:
                 return conn.execute(query, params).fetchall()
         except Exception as e:
-            logger.error(f"Hata (ActivityRepository.get_activity_details_by_month): {e}")
+            logger.error(f"Hata (ActivityRepository.get_activity_details_by_month): {e}", exc_info=True)
             return []
 
