@@ -90,10 +90,98 @@ def test_personal_merges_seeds_prefers_repeats_and_excludes_the_seeds_themselves
     assert titles == ["Tekrar eden", "Yüksek puanlı", "Orta puanlı"]  # iki tohumda da çıkan öne geçer, sonra puan
 
 
-def test_api_service_personal_is_empty_for_books_and_missing_seeds() -> None:
+def test_api_service_personal_is_empty_for_missing_seeds_and_supports_books(calls) -> None:
+    _, routes = calls
+    routes["/search.json"] = lambda params: (
+        {"docs": [{"key": "/works/OL1W", "title": "Dune", "author_name": ["Frank Herbert"], "subject": ["Science fiction"], "cover_i": 1}]}
+        if params.get("q") == "Dune"
+        else {"docs": [{"key": "/works/OL2W", "title": "Dune Messiah", "author_name": ["Frank Herbert"], "cover_i": 2, "ratings_average": 4.2}]}
+    )
     api = ApiService()
-    assert api.get_personal("Kitap", ["Dune"]) == []
     assert api.get_personal("Film", []) == []
+    book_recs = api.get_personal("Kitap", ["Dune"])
+    assert [r["title"] for r in book_recs] == ["Dune Messiah"]
+    assert "Frank Herbert" in book_recs[0]["reason"]
+
+
+def test_tmdb_cult_uses_single_discover_request_with_turkish_and_decade(calls) -> None:
+    recorded, routes = calls
+    routes["/discover/movie"] = {"results": [{"id": 10, "title": "Kült Film", "poster_path": "/k.jpg"}]}
+    items = MovieApiService().fetch("cult_classics", DiscoverFilters(year_range=(1990, 1999)), 1, True)
+    assert [it["title"] for it in items] == ["Kült Film"]
+    assert len(recorded) == 1
+    params = recorded[-1][1]
+    assert params["with_origin_country"] == "TR"
+    assert params["primary_release_date.gte"] == "1990-01-01"
+    assert params["primary_release_date.lte"] == "1999-12-31"
+
+
+def test_tmdb_details_english_overview_fallback_and_similar(calls) -> None:
+    _, routes = calls
+    routes["/movie/99"] = {
+        "overview": "",
+        "genres": [{"name": "Bilim Kurgu"}],
+        "credits": {"cast": []},
+        "translations": {"translations": [{"iso_639_1": "en", "data": {"overview": "English summary text"}}]},
+        "recommendations": {"results": [
+            {"id": 101, "title": "Benzer 1", "poster_path": "/b1.jpg", "vote_average": 8.2, "release_date": "2020-01-01"},
+            {"id": 102, "title": "Afişsiz", "poster_path": None, "vote_average": 7.0},
+            {"id": 103, "title": "Hentai X", "poster_path": "/b3.jpg", "adult": True},
+        ]},
+    }
+    details = MovieApiService().fetch_details(99)
+    assert details["description"] == "English summary text"
+    assert [s["title"] for s in details["similar"]] == ["Benzer 1"]
+
+
+def test_tmdb_min_rating_and_sort_mode_reach_discover(calls) -> None:
+    recorded, routes = calls
+    routes["/discover/movie"] = {"results": []}
+    MovieApiService().fetch("must_see", DiscoverFilters(min_rating=7.5, sort_mode="rating"), 1, False)
+    params = _last(recorded, "/discover/movie")
+    assert params["sort_by"] == "vote_average.desc"
+    assert params["vote_average.gte"] == 7.5
+    assert params["vote_count.gte"] == 100
+
+
+def test_game_periods_use_distinct_queries(calls) -> None:
+    recorded, routes = calls
+    routes["/games"] = {"results": [
+        {"id": 1, "name": "Dev Oyun", "background_image": "a.jpg", "ratings_count": 5000, "rating": 4.5, "metacritic": 90, "genres": [{"name": "RPG"}]},
+        {"id": 2, "name": "Gizli Oyun", "background_image": "b.jpg", "ratings_count": 200, "rating": 4.3, "metacritic": 84, "genres": [{"name": "Indie"}]},
+    ]}
+    games = GameApiService()
+
+    games.fetch("all_time_best", DiscoverFilters(), 1, False)
+    p_best = dict(recorded[-1][1])
+    games.fetch("cult_classics", DiscoverFilters(), 1, False)
+    p_cult = dict(recorded[-1][1])
+    hidden = games.fetch("hidden_gems", DiscoverFilters(), 1, False)
+    p_hidden = dict(recorded[-1][1])
+
+    assert p_best["ordering"] == "-metacritic" and p_best["metacritic"] == "82,100"
+    assert p_cult["ordering"] == "-rating" and "dates" in p_cult
+    assert p_hidden["page_size"] == 40
+    assert [g["title"] for g in hidden] == ["Gizli Oyun"]
+    assert "Indie" in hidden[0]["description"] and "Metacritic 84" in hidden[0]["description"]
+
+
+def test_random_recommendation_excludes_hidden_and_owned(monkeypatch: pytest.MonkeyPatch) -> None:
+    api = ApiService()
+    items = [
+        {"id": 1, "title": "Gizli Film"},
+        {"id": 2, "title": "İzlediğim Film"},
+        {"id": 3, "title": "Yeni Film"},
+    ]
+    monkeypatch.setattr(api, "get_recommendations", lambda *a, **k: [dict(i) for i in items])
+    from utils import norm_key
+    picked = api.get_random_recommendation(
+        "Film",
+        show_adult=False,
+        exclude_ids={"1"},
+        exclude_titles={norm_key("Film", "İzlediğim Film")},
+    )
+    assert picked["title"] == "Yeni Film"
 
 
 def test_game_platform_filter_adds_platforms_param(calls) -> None:

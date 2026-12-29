@@ -229,6 +229,7 @@ ApplicationWindow {
             if (success) {
                 statsBridge.loadStats(statsBridge.datePrefix, statsBridge.isYearOnly, statsBridge.isAllTime)
                 planBridge.loadYearlyGoals()
+                discoverBridge.invalidateUserCaches()
                 if (mainWindow.pendingConvertPlanId > 0) {
                     planBridge.updateStatus(mainWindow.pendingConvertPlanId, "completed")
                     mainWindow.pendingConvertPlanId = 0
@@ -240,6 +241,7 @@ ApplicationWindow {
             if (success) {
                 statsBridge.loadStats(statsBridge.datePrefix, statsBridge.isYearOnly, statsBridge.isAllTime)
                 planBridge.loadYearlyGoals()
+                discoverBridge.invalidateUserCaches()
             }
         }
         function onErrorOccurred(err) {
@@ -265,6 +267,9 @@ ApplicationWindow {
         target: planBridge
         function onPlanSaved(success, msg) {
             globalToast.show(success ? "success" : "error", success ? "Kaydedildi" : "Hata", msg)
+            if (success) {
+                discoverBridge.invalidateUserCaches()
+            }
         }
         function onFolderSaved(success, msg) {
             globalToast.show(success ? "success" : "error", success ? "Klasör İşlemi" : "Hata", msg)

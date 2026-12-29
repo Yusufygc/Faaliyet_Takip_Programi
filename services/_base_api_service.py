@@ -12,7 +12,8 @@ from version import __version__
 if TYPE_CHECKING:
     import requests
 
-ITEMS_PER_PAGE = 12
+ITEMS_PER_PAGE = 20
+_SEED_CACHE_TTL_SEC = 14 * 24 * 3600
 
 # Open Library gibi servisler istemciyi tanımlayan bir User-Agent ister.
 _HEADERS = {"User-Agent": f"FaaliyetTakip/{__version__} (kisisel masaustu uygulamasi)"}
@@ -145,23 +146,65 @@ class _BaseApiService:
                 break
         return results
 
-    def _tmdb_personal(self, kind: str, titles: list, parse_item, per_seed_limit: int = 20) -> list:
-        """Kullanıcının sevdiği başlıklardan (tohum) TMDB önerileri: `/<kind>/<id>/recommendations`.
+    @staticmethod
+    def _normalize_seeds(titles: list) -> list[tuple[str, float]]:
+        """Tohum listesini (başlık, ağırlık) çiftlerine çevirir; str ve (str, weight) kabul eder."""
+        normalized: list[tuple[str, float]] = []
+        for entry in titles or []:
+            if isinstance(entry, (list, tuple)) and len(entry) >= 2:
+                title = str(entry[0] or "").strip()
+                weight = float(entry[1] or 1.0)
+            else:
+                title = str(entry or "").strip()
+                weight = 1.0
+            if title:
+                normalized.append((title, weight))
+        return normalized
 
-        Aynı içerik birden çok tohumda çıkarsa öne geçer; tohumların kendisi listeye girmez."""
+    @staticmethod
+    def _format_reason(seed_names: list[str]) -> str:
+        unique = list(dict.fromkeys(s for s in seed_names if s))
+        if not unique:
+            return ""
+        if len(unique) == 1:
+            return f"{unique[0]} benzeri"
+        return f"{unique[0]} ve {unique[1]} benzeri"
+
+    def _resolve_tmdb_seed(self, kind: str, title: str, api_key: str, seed_cache=None):
+        """Tohum başlığını TMDB kimliğine çözer; varsa disk önbelleği kullanır."""
+        from utils import norm_key
+
+        cache_key = f"seed:tmdb_{kind}:{norm_key(kind, title)}"
+        if seed_cache is not None:
+            cached = seed_cache.get(cache_key)
+            if isinstance(cached, dict) and cached.get("id"):
+                return cached["id"], str(cached.get("title") or title)
+
+        found = self._request_with_retry(
+            f"{_TMDB_BASE}/search/{kind}",
+            {'api_key': api_key, 'language': 'tr-TR', 'query': title, 'page': 1},
+        ).json().get('results', [])
+        if not found:
+            return None, title
+        seed_id = found[0].get('id')
+        matched_title = str(found[0].get('title') or found[0].get('name') or title)
+        if seed_id and seed_cache is not None:
+            seed_cache.set(cache_key, {"id": seed_id, "title": matched_title}, _SEED_CACHE_TTL_SEC)
+        return seed_id, matched_title
+
+    def _tmdb_personal(self, kind: str, titles: list, parse_item, per_seed_limit: int = 20, seed_cache=None) -> list:
+        """Kullanıcının sevdiği başlıklardan (tohum) ağırlıklı TMDB önerileri: `/<kind>/<id>/recommendations`.
+
+        Aynı içerik birden çok tohumda çıkarsa ağırlıkları toplanır; tohumların kendisi listeye girmez."""
         from constants import KEYRING_KEY_TMDB
         api_key = self._get_key(KEYRING_KEY_TMDB)
         scored: dict = {}
         seed_ids = set()
-        for title in titles[:3]:
+        for title, weight in self._normalize_seeds(titles)[:5]:
             try:
-                found = self._request_with_retry(
-                    f"{_TMDB_BASE}/search/{kind}",
-                    {'api_key': api_key, 'language': 'tr-TR', 'query': title, 'page': 1},
-                ).json().get('results', [])
-                if not found:
+                seed_id, _matched = self._resolve_tmdb_seed(kind, title, api_key, seed_cache=seed_cache)
+                if not seed_id:
                     continue
-                seed_id = found[0].get('id')
                 seed_ids.add(seed_id)
                 recs = self._request_with_retry(
                     f"{_TMDB_BASE}/{kind}/{seed_id}/recommendations",
@@ -173,7 +216,41 @@ class _BaseApiService:
                 parsed = parse_item(item)
                 if not parsed.get('image'):
                     continue
-                entry = scored.setdefault(parsed['id'], [parsed, 0])
-                entry[1] += 1
+                entry = scored.setdefault(parsed['id'], [parsed, 0.0, []])
+                entry[1] += weight
+                if title not in entry[2]:
+                    entry[2].append(title)
         ordered = sorted(scored.values(), key=lambda e: (-e[1], -(e[0].get('rating') or 0)))
-        return [e[0] for e in ordered if e[0]['id'] not in seed_ids]
+        candidates = []
+        for parsed, _score, matched_seeds in ordered:
+            if parsed['id'] in seed_ids or parsed.get('adult'):
+                continue
+            parsed['reason'] = self._format_reason(matched_seeds)
+            candidates.append(parsed)
+        high_quality = [it for it in candidates if (it.get('rating') or 0) >= 6.8]
+        return high_quality if len(high_quality) >= 6 else candidates
+
+    def _tmdb_seed_recommendations(self, kind: str, seed_title: str, parse_item, limit: int = 14, seed_cache=None) -> list:
+        """Tek bir tohum başlığına doğrudan benzer TMDB önerilerini döndürür (vitrin şeridi için)."""
+        from constants import KEYRING_KEY_TMDB
+        api_key = self._get_key(KEYRING_KEY_TMDB)
+        try:
+            seed_id, _matched = self._resolve_tmdb_seed(kind, seed_title, api_key, seed_cache=seed_cache)
+            if not seed_id:
+                return []
+            recs = self._request_with_retry(
+                f"{_TMDB_BASE}/{kind}/{seed_id}/recommendations",
+                {'api_key': api_key, 'language': 'tr-TR', 'page': 1},
+            ).json().get('results', [])
+        except (ApiError, RateLimitError):
+            return []
+        results = []
+        for item in recs:
+            parsed = parse_item(item)
+            if not parsed.get('image') or parsed.get('id') == seed_id:
+                continue
+            parsed['reason'] = f"{seed_title} benzeri"
+            results.append(parsed)
+            if len(results) >= limit:
+                break
+        return results

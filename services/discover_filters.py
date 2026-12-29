@@ -11,6 +11,8 @@ class DiscoverFilters:
     year_range: tuple | None = None   # (başlangıç yılı, bitiş yılı); tarih bazlı dönemlerde yok sayılır
     anime: bool = False           # Film/Dizi: Animasyon + Japonca orijinal dil
     show_adult: bool = False      # +18 anahtarı
+    min_rating: float = 0.0       # En düşük puan (0 = hepsi)
+    sort_mode: str = "default"    # default | rating | year | title
 
     @property
     def any_mode(self) -> bool:
@@ -18,8 +20,8 @@ class DiscoverFilters:
 
     @property
     def narrowed(self) -> bool:
-        """Tür/yıl/anime seçili mi (popüler/en iyi uçları yerine discover gerekir)."""
-        return bool(self.genres or self.anime or self.year_range)
+        """Tür/yıl/anime/min puan/sıralama seçili mi (popüler/en iyi uçları yerine discover gerekir)."""
+        return bool(self.genres or self.anime or self.year_range or self.min_rating > 0 or self.sort_mode != "default")
 
     def year_dates(self):
         """year_range'i ("YYYY-01-01", "YYYY-12-31") çiftine çevirir."""
@@ -46,4 +48,6 @@ class DiscoverFilters:
             year_range=tuple(year_range) if year_range else None,
             anime=bool(filters.get("anime", False)),
             show_adult=bool(filters.get("show_adult", False)),
+            min_rating=float(filters.get("min_rating") or 0.0),
+            sort_mode=str(filters.get("sort_mode") or "default"),
         )

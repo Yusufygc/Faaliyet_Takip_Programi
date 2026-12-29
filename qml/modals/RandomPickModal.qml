@@ -8,14 +8,18 @@ Rectangle {
     id: root
 
     property var currentItem: null
+    property bool isOpen: false
+    readonly property bool isGame: root.currentItem && root.currentItem.category === "Oyun"
+    readonly property bool fromWatchlist: !!(root.currentItem && root.currentItem.fromWatchlist)
 
     signal addRequested(string category, string title, real rating)
     signal planRequested(string category, string title)
     signal hideRequested(string category, var itemId, string title)
+    signal detailsRequested(var item)
 
     anchors.fill: parent
     color: Theme.bgModalOverlay
-    visible: opacity > 0
+    visible: isOpen || opacity > 0
     opacity: 0
     z: 999
 
@@ -23,17 +27,18 @@ Rectangle {
 
     function openWith(item) {
         currentItem = item || null
+        isOpen = true
         opacity = 1.0
     }
 
     function close() {
+        isOpen = false
         opacity = 0.0
     }
 
-    // Modal Kart
     Rectangle {
         id: modalCard
-        width: Math.min(parent.width - 40, 540)
+        width: Math.min(parent.width - 40, 580)
         implicitHeight: modalContent.implicitHeight + 48
         anchors.centerIn: parent
         radius: Theme.radiusLg
@@ -61,14 +66,14 @@ Rectangle {
                     Row {
                         spacing: 8
                         Icon {
-                            name: Icons.random
+                            name: root.fromWatchlist ? Icons.bookmark : Icons.random
                             size: 14
-                            color: Theme.textSecondary
+                            color: Theme.primaryLight
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
                         Text {
-                            text: "Günün Rastgele Önerisi"
+                            text: root.fromWatchlist ? "Listem'den Rastgele Seçim" : "Günün Rastgele Önerisi"
                             font.pixelSize: Theme.fontLg
                             font.weight: Font.DemiBold
                             font.family: Theme.fontFamily
@@ -78,7 +83,9 @@ Rectangle {
                     }
 
                     Text {
-                        text: "Karar veremediğinizde algoritmanın sizin için seçtiği yapım"
+                        text: root.fromWatchlist
+                            ? "Sırada bekleyen içeriklerinden rastgele biri seçildi"
+                            : "Aktif filtrelerine göre senin için seçilen öneri"
                         font.pixelSize: Theme.fontXs
                         font.family: Theme.fontFamily
                         color: Theme.textSecondary
@@ -108,22 +115,16 @@ Rectangle {
                 }
             }
 
-            Rectangle {
-                width: parent.width
-                height: 1
-                color: Theme.borderSubtle
-            }
+            Rectangle { width: parent.width; height: 1; color: Theme.borderSubtle }
 
-            // İçerik (Poster + Bilgiler)
+            // İçerik (Poster / Yatay 16:9 + Bilgiler)
             Row {
-                id: contentRow
                 width: parent.width
-                spacing: 16
+                spacing: 18
 
-                // Poster
                 Rectangle {
-                    width: 130
-                    height: 190
+                    width: root.isGame ? 210 : 130
+                    height: root.isGame ? 118 : 192
                     radius: Theme.radiusMd
                     color: Theme.bgInput
                     border.color: Theme.borderSubtle
@@ -138,29 +139,30 @@ Rectangle {
                         asynchronous: true
                     }
 
-                    Icon {
-                        anchors.centerIn: parent
-                        name: root.currentItem && root.currentItem.category === "Dizi" ? Icons.tv : (root.currentItem && root.currentItem.category === "Oyun" ? Icons.game : (root.currentItem && root.currentItem.category === "Kitap" ? Icons.book : Icons.film))
-                        size: 32
-                        color: Theme.textMuted
-                        visible: randPosterImg.status !== Image.Ready
+                    Image {
+                        anchors.fill: parent
+                        source: root.currentItem ? Theme.categoryCover(root.currentItem.category) : ""
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        visible: randPosterImg.status !== Image.Ready && String(source) !== ""
                     }
                 }
 
-                // Detaylar
                 Column {
-                    width: parent.width - 146
+                    width: parent.width - (root.isGame ? 228 : 148)
                     spacing: 8
 
                     Row {
-                        spacing: 8
+                        spacing: 6
+
                         Badge {
                             text: root.currentItem ? root.currentItem.category : ""
                             badgeColor: Theme.categoryColor(root.currentItem ? root.currentItem.category : "")
+                            filled: true
                         }
 
-                        // Puan Rozeti
                         Rectangle {
+                            visible: !!(root.currentItem && root.currentItem.rating > 0)
                             height: 22
                             implicitWidth: rateRow.implicitWidth + 12
                             radius: Theme.radiusSm
@@ -200,7 +202,7 @@ Rectangle {
                     Text {
                         text: root.currentItem ? root.currentItem.title : ""
                         font.pixelSize: Theme.fontLg
-                        font.bold: true
+                        font.weight: Font.DemiBold
                         font.family: Theme.fontFamily
                         color: Theme.textPrimary
                         wrapMode: Text.WordWrap
@@ -214,60 +216,87 @@ Rectangle {
                         color: Theme.textSecondary
                         wrapMode: Text.WordWrap
                         width: parent.width
-                        maximumLineCount: 5
+                        maximumLineCount: 4
                         elide: Text.ElideRight
                     }
                 }
             }
 
             // Butonlar
-            Row {
-                anchors.right: parent.right
-                spacing: 12
-                topPadding: 8
+            Item {
+                width: parent.width
+                height: 44
 
-                IconButton {
-                    size: 40
-                    icon: Icons.bookmark
-                    tip: "Plana ekle (Hedefler > Keşfet Listem)"
-                    accent: Theme.accent
-                    enabled: root.currentItem !== null
-                    onClicked: root.planRequested(root.currentItem.category, root.currentItem.title)
-                }
+                Row {
+                    anchors.left: parent.left
+                    anchors.bottom: parent.bottom
+                    spacing: 8
 
-                IconButton {
-                    size: 40
-                    icon: Icons.eye_slash
-                    tip: "İlgilenmiyorum (öneriden gizle)"
-                    accent: Theme.danger
-                    enabled: root.currentItem !== null
-                    onClicked: {
-                        root.hideRequested(root.currentItem.category, root.currentItem.id, root.currentItem.title)
-                        root.close()
+                    IconButton {
+                        visible: !root.fromWatchlist
+                        size: 38
+                        icon: Icons.bookmark
+                        tip: "Listem'e ekle"
+                        accent: Theme.primary
+                        enabled: root.currentItem !== null
+                        onClicked: root.planRequested(root.currentItem.category, root.currentItem.title)
+                    }
+
+                    IconButton {
+                        visible: !root.fromWatchlist
+                        size: 38
+                        icon: Icons.eye_slash
+                        tip: "İlgilenmiyorum (önerilerden gizle)"
+                        accent: Theme.danger
+                        enabled: root.currentItem !== null
+                        onClicked: {
+                            root.hideRequested(root.currentItem.category, root.currentItem.id, root.currentItem.title)
+                            root.close()
+                        }
+                    }
+
+                    CustomButton {
+                        visible: !root.fromWatchlist && root.currentItem !== null
+                        text: "Detaylar"
+                        variant: "ghost"
+                        onClicked: {
+                            var item = root.currentItem
+                            root.close()
+                            root.detailsRequested(item)
+                        }
                     }
                 }
 
-                CustomButton {
-                    text: "Başka Öneri Bul"
-                    icon: Icons.refresh
-                    variant: "secondary"
-                    busy: discoverBridge.isLoading
-                    onClicked: discoverBridge.getRandomRecommendation(root.currentItem ? root.currentItem.category : "Tümü")
-                }
+                Row {
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    spacing: 8
 
-                CustomButton {
-                    text: "Faaliyetlerime Ekle"
-                    icon: Icons.add
-                    variant: "primary"
-                    onClicked: {
-                        if (root.currentItem) {
-                            root.addRequested(
-                                root.currentItem.category,
-                                root.currentItem.title,
-                                root.currentItem.rating || 0.0
-                            )
+                    CustomButton {
+                        text: "Başka Seç"
+                        icon: Icons.refresh
+                        variant: "secondary"
+                        busy: discoverBridge.isLoading
+                        onClicked: discoverBridge.getRandomRecommendation(
+                            root.currentItem ? root.currentItem.category : "Tümü",
+                            root.fromWatchlist
+                        )
+                    }
+
+                    CustomButton {
+                        text: "Ekle"
+                        icon: Icons.add
+                        variant: "primary"
+                        onClicked: {
+                            if (root.currentItem) {
+                                root.addRequested(
+                                    root.currentItem.category,
+                                    root.currentItem.title,
+                                    root.currentItem.rating || 0.0
+                                )
+                            }
+                            root.close()
                         }
-                        root.close()
                     }
                 }
             }

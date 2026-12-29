@@ -70,7 +70,7 @@ PERIOD_NAME_OVERRIDES = {
     },
 }
 # Anlamlı sonuç vermeyen dönemler kategori seçicisinden çıkarılır
-PERIOD_EXCLUDED = {"Kitap": {"upcoming", "for_you"}}
+PERIOD_EXCLUDED = {"Kitap": {"upcoming"}}
 
 # Period key listesi (UI için sıralı)
 PERIOD_ORDER = [

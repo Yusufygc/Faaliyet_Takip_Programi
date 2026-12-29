@@ -181,6 +181,20 @@ class ActivityRepository:
             logger.error(f"Hata (ActivityRepository.get_top_titles): {e}")
             return []
 
+    def get_rated_activities(self, activity_type: str, limit: int = 50) -> list:
+        """Türdeki puanlı faaliyetleri (name, rating, date) olarak döndürür."""
+        sql = (
+            "SELECT name, rating, date FROM activities "
+            "WHERE lower(type) = lower(?) AND rating > 0 "
+            "ORDER BY rating DESC, date DESC LIMIT ?"
+        )
+        try:
+            with get_db() as conn:
+                return [(row[0], row[1], row[2]) for row in conn.execute(sql, (activity_type, limit)).fetchall()]
+        except Exception as e:
+            logger.error(f"Hata (ActivityRepository.get_rated_activities): {e}")
+            return []
+
     def get_type_name_pairs(self) -> list:
         """(tür, isim) çiftlerini getirir (Keşfet'te "zaten ekli" işaretlemesi için)."""
         try:

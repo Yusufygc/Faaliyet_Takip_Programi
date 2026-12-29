@@ -76,4 +76,7 @@ QtObject {
     readonly property string hourglass: "\uf254"       // hourglass-half
     readonly property string circle_play: "\uf144"     // circle-play
     readonly property string swap: "\uf362"            // arrow-right-arrow-left
+    readonly property string sliders: "\uf1de"         // sliders
+    readonly property string eye: "\uf06e"             // eye
+    readonly property string wand: "\uf0d0"            // wand-magic
 }

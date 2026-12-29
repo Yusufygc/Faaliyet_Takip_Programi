@@ -408,7 +408,7 @@ Rectangle {
                     }
                 }
 
-                // Keşfet'te gizlenen öneriler
+                // Keşfet Tercihleri (gizlenenler + yetişkin içerik)
                 Rectangle {
                     width: (parent.width - 20) / 2
                     height: Math.max(updateCol.implicitHeight, hiddenCol.implicitHeight) + 36
@@ -426,13 +426,13 @@ Rectangle {
                         Row {
                             spacing: 8
                             Icon {
-                                name: Icons.eye_slash
+                                name: Icons.sliders
                                 size: 14
                                 color: Theme.textSecondary
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Text {
-                                text: "Gizlenen Öneriler"
+                                text: "Keşfet Tercihleri"
                                 font.pixelSize: Theme.fontMd + 1
                                 font.weight: Font.DemiBold
                                 font.family: Theme.fontFamily
@@ -459,9 +459,44 @@ Rectangle {
                             enabled: discoverBridge.hiddenCount > 0
                             onClicked: discoverBridge.clearHidden()
                         }
+
+                        Rectangle {
+                            width: parent.width
+                            height: 1
+                            color: Theme.borderSubtle
+                        }
+
+                        CustomCheckBox {
+                            id: adultSettingsCheck
+                            text: "+18 yetişkin içerikleri göster"
+                            onToggled: function(isChecked) {
+                                if (isChecked) {
+                                    adultSettingsCheck.checked = false
+                                    adultConfirm.open()
+                                } else {
+                                    discoverBridge.setShowAdult(false)
+                                }
+                            }
+                        }
+
+                        Binding {
+                            target: adultSettingsCheck
+                            property: "checked"
+                            value: discoverBridge.showAdult
+                        }
                     }
                 }
             }
         }
+    }
+
+    ConfirmationModal {
+        id: adultConfirm
+        title: "Yetişkin İçerik"
+        message: "+18 içerik açılırsa Keşfet'te yetişkinlere yönelik içerikler de listelenebilir. Göstermek istiyor musunuz?"
+        confirmText: "Göster"
+        cancelText: "Vazgeç"
+        isDanger: false
+        onConfirmed: discoverBridge.setShowAdult(true)
     }
 }

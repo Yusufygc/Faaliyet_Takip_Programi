@@ -13,31 +13,85 @@ Rectangle {
     signal quickAddActivity(string category, string title, real rating)
     signal openSettingsRequested()
 
-    Component.onCompleted: discoverBridge.fetchRecommendations()
+    Component.onCompleted: discoverBridge.openShowcase()
 
-    // Kayıt doğrudan eklenmez: ekleme formu önceden doldurulup açılır (Main.qml), kaydetme formdan yapılır.
     function handleQuickAdd(category, title, rating) {
         root.quickAddActivity(category, title, rating)
+    }
+
+    function shortPeriodLabel(key, fallbackName) {
+        var map = {
+            "this_month": discoverBridge.activeCategory === "Kitap" ? "Bu Yıl" : "Bu Ay",
+            "new_releases": "Yeni",
+            "all_time_best": "En İyiler",
+            "must_see": "Popüler",
+            "cult_classics": "Kült",
+            "hidden_gems": "Gizli Hazine",
+            "last_year": "Geçen Yıl",
+            "upcoming": "Yakında"
+        }
+        return map[key] || fallbackName
+    }
+
+    function activePeriodDescription() {
+        if (discoverBridge.viewMode === "search")
+            return "“" + discoverBridge.searchQuery + "” için " + discoverBridge.activeCategory + " arama sonuçları"
+        if (discoverBridge.viewMode === "showcase")
+            return discoverBridge.tasteSummary || "Film, Dizi, Oyun ve Kitap dünyasından kişisel seçkiler"
+        var ps = discoverBridge.periods
+        for (var i = 0; i < ps.length; i++) {
+            if (ps[i].key === discoverBridge.activePeriod)
+                return ps[i].description
+        }
+        return "Kategori ve filtrelere göre keşfet"
+    }
+
+    function openPreview(item) {
+        previewModal.openWith(item)
+        discoverBridge.fetchItemDetails(item.category, item.id)
+    }
+
+    Connections {
+        target: discoverBridge
+        function onSearchQueryChanged() {
+            if (searchInput.text !== discoverBridge.searchQuery)
+                searchInput.text = discoverBridge.searchQuery
+        }
+        function onViewModeChanged() {
+            if (discoverBridge.viewMode !== "catalog")
+                filterPopover.close()
+        }
+        function onRandomRecommendationFound(item) {
+            randomPickModal.openWith(item)
+        }
+    }
+
+    Shortcut {
+        sequence: "Escape"
+        enabled: filterPopover.visible
+        onActivated: filterPopover.close()
     }
 
     Column {
         anchors.fill: parent
         anchors.margins: 28
-        spacing: 18
+        spacing: 14
 
-        // --- 1. Üst Başlık & Rastgele Butonu ---
+        // --- 1. Üst Başlık & Rastgele Aksiyonlar ---
         Item {
             id: headerItem
             width: parent.width
-            height: 42
+            height: 44
 
             Column {
                 anchors.left: parent.left
+                anchors.right: headerActions.left
+                anchors.rightMargin: 16
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 4
+                spacing: 3
 
                 Text {
-                    text: "Keşfet & Öneriler"
+                    text: "Keşfet"
                     font.pixelSize: Theme.fontTitle
                     font.weight: Font.DemiBold
                     font.family: Theme.fontFamily
@@ -45,340 +99,417 @@ Rectangle {
                 }
 
                 Text {
-                    text: "Film, Dizi, Oyun ve Kitap dünyasından trend ve kült öneriler"
+                    width: parent.width
+                    text: root.activePeriodDescription()
                     font.pixelSize: Theme.fontSm
                     font.family: Theme.fontFamily
                     color: Theme.textSecondary
+                    elide: Text.ElideRight
                 }
             }
 
-            CustomButton {
-                text: "Rastgele Öneri Al"
-                icon: Icons.random
-                variant: "primary"
-                fontSize: Theme.fontSm
+            Row {
+                id: headerActions
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                busy: discoverBridge.isLoading
-                onClicked: discoverBridge.getRandomRecommendation(discoverBridge.activeCategory)
+                spacing: 8
+
+                CustomButton {
+                    text: "Listem'den Seç"
+                    icon: Icons.bookmark
+                    variant: "secondary"
+                    fontSize: Theme.fontSm
+                    onClicked: discoverBridge.getRandomRecommendation(discoverBridge.activeCategory, true)
+                }
+
+                CustomButton {
+                    text: "Rastgele Öneri"
+                    icon: Icons.random
+                    variant: "primary"
+                    fontSize: Theme.fontSm
+                    busy: discoverBridge.isLoading
+                    onClicked: discoverBridge.getRandomRecommendation(discoverBridge.activeCategory, false)
+                }
             }
         }
 
-        // --- 2. Kategori Sekmeleri (Film, Dizi, Oyun, Kitap) + Arama ---
+        // --- 2. Kategori Sekmeleri + Arama ---
         Item {
             id: tabsArea
             width: parent.width
             height: 38
 
-          Rectangle {
-            id: tabsRow
-            height: 38
-            implicitWidth: segRow.implicitWidth + 6
-            radius: Theme.radiusMd
-            color: Theme.bgCard
-            border.color: Theme.borderSubtle
-            border.width: 1
+            Rectangle {
+                id: tabsRow
+                height: 38
+                implicitWidth: segRow.implicitWidth + 6
+                radius: Theme.radiusMd
+                color: Theme.bgCard
+                border.color: Theme.borderSubtle
+                border.width: 1
 
-            Row {
-              id: segRow
-              anchors.centerIn: parent
-              spacing: 2
+                Row {
+                    id: segRow
+                    anchors.centerIn: parent
+                    spacing: 2
 
-              Repeater {
-                model: [
-                    { "name": "Film",  "icon": Icons.film },
-                    { "name": "Dizi",  "icon": Icons.tv },
-                    { "name": "Oyun",  "icon": Icons.game },
-                    { "name": "Kitap", "icon": Icons.book }
-                ]
+                    Repeater {
+                        model: [
+                            { "name": "Film",  "icon": Icons.film },
+                            { "name": "Dizi",  "icon": Icons.tv },
+                            { "name": "Oyun",  "icon": Icons.game },
+                            { "name": "Kitap", "icon": Icons.book }
+                        ]
 
-                Rectangle {
-                    height: 32
-                    implicitWidth: 108
-                    radius: Theme.radiusSm
-                    property bool isActive: discoverBridge.activeCategory === modelData.name
-                    color: isActive ? Theme.bgCardElevated : (catMouse.containsMouse ? Qt.rgba(Theme.bgCardElevated.r, Theme.bgCardElevated.g, Theme.bgCardElevated.b, 0.5) : "transparent")
-                    border.color: isActive ? Theme.borderLight : "transparent"
-                    border.width: isActive ? 1 : 0
+                        Rectangle {
+                            height: 32
+                            implicitWidth: 102
+                            radius: Theme.radiusSm
+                            property bool isActive: discoverBridge.activeCategory === modelData.name
+                            color: isActive ? Theme.bgCardElevated : (catMouse.containsMouse ? Qt.rgba(Theme.bgCardElevated.r, Theme.bgCardElevated.g, Theme.bgCardElevated.b, 0.5) : "transparent")
+                            border.color: isActive ? Theme.borderLight : "transparent"
+                            border.width: isActive ? 1 : 0
 
-                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
+                            Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: 7
+
+                                Icon {
+                                    name: modelData.icon
+                                    size: 13
+                                    color: parent.parent.isActive ? Theme.primaryLight : Theme.textMuted
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+
+                                Text {
+                                    text: modelData.name
+                                    font.pixelSize: Theme.fontSm
+                                    font.weight: parent.parent.isActive ? Font.DemiBold : Font.Normal
+                                    font.family: Theme.fontFamily
+                                    color: parent.parent.isActive ? Theme.textPrimary : Theme.textSecondary
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                            }
+
+                            MouseArea {
+                                id: catMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: discoverBridge.setCategory(modelData.name)
+                            }
+                        }
+                    }
+                }
+            }
+
+            CustomTextField {
+                id: searchInput
+                anchors.right: parent.right
+                width: Math.max(200, Math.min(340, tabsArea.width - tabsRow.width - 20))
+                placeholderText: "Başlık ara (" + discoverBridge.activeCategory + ")..."
+                icon: Icons.search
+                onTextEdited: function(txt) {
+                    if (txt === "") {
+                        searchDebounce.stop()
+                        discoverBridge.setSearchQuery("")
+                    } else {
+                        searchDebounce.restart()
+                    }
+                }
+                onAccepted: {
+                    searchDebounce.stop()
+                    discoverBridge.setSearchQuery(text)
+                }
+            }
+
+            Timer {
+                id: searchDebounce
+                interval: 420
+                onTriggered: discoverBridge.setSearchQuery(searchInput.text)
+            }
+        }
+
+        // --- 3. Akış Pill'leri & Kompakt Kontrol Çubuğu ---
+        Item {
+            id: controlsRow
+            width: parent.width
+            height: 36
+
+            // Sol: Kaydırılabilir Akış / Dönem Pill'leri
+            Item {
+                anchors.left: parent.left
+                anchors.right: rightControls.left
+                anchors.rightMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                height: 32
+
+                Flickable {
+                    id: periodFlick
+                    anchors.fill: parent
+                    contentWidth: periodRow.implicitWidth
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
 
                     Row {
+                        id: periodRow
+                        spacing: 4
+                        height: 32
+
+                        // "Sana Özel" Vitrin Pill'i
+                        Rectangle {
+                            readonly property bool active: discoverBridge.viewMode === "showcase"
+                            height: 30
+                            implicitWidth: showcasePillRow.implicitWidth + 18
+                            radius: 15
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: active ? Theme.primary : (scMouse.containsMouse ? Theme.bgCardElevated : Theme.bgCard)
+                            border.color: active ? Theme.primary : Theme.borderSubtle
+                            border.width: 1
+
+                            Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+                            Row {
+                                id: showcasePillRow
+                                anchors.centerIn: parent
+                                spacing: 5
+
+                                Icon {
+                                    name: Icons.wand
+                                    size: 11
+                                    color: parent.parent.active ? Theme.textOnFilled(Theme.primary) : Theme.primaryLight
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+
+                                Text {
+                                    text: "Sana Özel"
+                                    font.pixelSize: Theme.fontXs
+                                    font.weight: parent.parent.active ? Font.DemiBold : Font.Medium
+                                    font.family: Theme.fontFamily
+                                    color: parent.parent.active ? Theme.textOnFilled(Theme.primary) : Theme.textPrimary
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                            }
+
+                            MouseArea {
+                                id: scMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: discoverBridge.openShowcase()
+                            }
+                        }
+
+                        Rectangle {
+                            width: 1
+                            height: 16
+                            color: Theme.borderSubtle
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        // Katalog Dönem Pill'leri
+                        Repeater {
+                            model: {
+                                var out = []
+                                var ps = discoverBridge.periods
+                                for (var i = 0; i < ps.length; i++) {
+                                    if (ps[i].key !== "for_you")
+                                        out.push(ps[i])
+                                }
+                                return out
+                            }
+
+                            Rectangle {
+                                readonly property bool active: discoverBridge.viewMode === "catalog" && discoverBridge.activePeriod === modelData.key
+                                height: 30
+                                implicitWidth: pLabel.implicitWidth + 14
+                                radius: 15
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: active ? Theme.bgCardElevated : (pMouse.containsMouse ? Qt.rgba(Theme.bgCardElevated.r, Theme.bgCardElevated.g, Theme.bgCardElevated.b, 0.55) : "transparent")
+                                border.color: active ? Theme.borderLight : "transparent"
+                                border.width: active ? 1 : 0
+
+                                Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+                                Text {
+                                    id: pLabel
+                                    anchors.centerIn: parent
+                                    text: root.shortPeriodLabel(modelData.key, modelData.name)
+                                    font.pixelSize: Theme.fontXs
+                                    font.weight: parent.active ? Font.DemiBold : Font.Normal
+                                    font.family: Theme.fontFamily
+                                    color: parent.active ? Theme.textPrimary : Theme.textSecondary
+                                }
+
+                                MouseArea {
+                                    id: pMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: discoverBridge.openCatalog(modelData.key)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Taşan pill'ler için sağ yumuşak geçiş (fade)
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    width: 32
+                    visible: periodFlick.contentWidth > periodFlick.width && periodFlick.contentX < periodFlick.contentWidth - periodFlick.width - 2
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: Qt.rgba(Theme.bgApp.r, Theme.bgApp.g, Theme.bgApp.b, 0.0) }
+                        GradientStop { position: 1.0; color: Theme.bgApp }
+                    }
+                }
+            }
+
+            // Sağ: Kompakt Aksiyonlar
+            Row {
+                id: rightControls
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 8
+
+                // Eklediklerimi gizle toggle pill
+                Rectangle {
+                    id: hideOwnedPill
+                    height: 32
+                    implicitWidth: hideRow.implicitWidth + 18
+                    radius: Theme.radiusMd
+                    color: discoverBridge.hideOwned ? Theme.primaryGlow : (hoMouse.containsMouse ? Theme.bgCardElevated : Theme.bgCard)
+                    border.color: discoverBridge.hideOwned ? Theme.primary : Theme.borderSubtle
+                    border.width: 1
+
+                    Row {
+                        id: hideRow
                         anchors.centerIn: parent
-                        spacing: 7
+                        spacing: 6
 
                         Icon {
-                            name: modelData.icon
-                            size: 13
-                            color: parent.parent.isActive ? Theme.primaryLight : Theme.textMuted
+                            name: discoverBridge.hideOwned ? Icons.eye_slash : Icons.eye
+                            size: 11
+                            color: discoverBridge.hideOwned ? Theme.primaryLight : Theme.textMuted
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
                         Text {
-                            text: modelData.name
-                            font.pixelSize: Theme.fontSm
-                            font.weight: parent.parent.isActive ? Font.DemiBold : Font.Normal
+                            text: "Eklediklerimi gizle"
+                            font.pixelSize: Theme.fontXs
+                            font.weight: discoverBridge.hideOwned ? Font.DemiBold : Font.Normal
                             font.family: Theme.fontFamily
-                            color: parent.parent.isActive ? Theme.textPrimary : Theme.textSecondary
+                            color: discoverBridge.hideOwned ? Theme.primaryLight : Theme.textSecondary
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
 
                     MouseArea {
-                        id: catMouse
+                        id: hoMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: discoverBridge.setCategory(modelData.name)
+                        onClicked: discoverBridge.setHideOwned(!discoverBridge.hideOwned)
                     }
                 }
-              }
-            }
-          }
 
-          CustomTextField {
-              id: searchInput
-              anchors.right: parent.right
-              width: Math.max(200, Math.min(360, tabsArea.width - tabsRow.width - 24))
-              placeholderText: "Başlık ara (" + discoverBridge.activeCategory + ")..."
-              icon: Icons.search
-              onTextEdited: function(txt) { searchDebounce.restart() }
-              onAccepted: discoverBridge.setSearchQuery(text)
-          }
+                // Filtreler Popover Butonu (Katalog modunda)
+                Rectangle {
+                    id: filterBtn
+                    visible: discoverBridge.viewMode === "catalog"
+                    height: 32
+                    implicitWidth: filterBtnRow.implicitWidth + 18
+                    radius: Theme.radiusMd
+                    color: (filterPopover.visible || discoverBridge.activeFilterCount > 0) ? Theme.primaryGlow : (fbMouse.containsMouse ? Theme.bgCardElevated : Theme.bgCard)
+                    border.color: (filterPopover.visible || discoverBridge.activeFilterCount > 0) ? Theme.primary : Theme.borderSubtle
+                    border.width: 1
 
-          Timer {
-              id: searchDebounce
-              interval: 450
-              onTriggered: discoverBridge.setSearchQuery(searchInput.text)
-          }
-        }
+                    Row {
+                        id: filterBtnRow
+                        anchors.centerIn: parent
+                        spacing: 6
 
-        // --- 3. Filtre Çubuğu (Daha kompakt, sakin tasarım) ---
-        Rectangle {
-            id: filterBar
-            width: parent.width
-            height: filterFlow.implicitHeight + 12
-            radius: Theme.radiusLg
-            color: Theme.bgCard
-            border.color: Theme.borderSubtle
-            border.width: 1
-
-            Flow {
-                id: filterFlow
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: 14
-                anchors.rightMargin: 14
-                spacing: 10
-                // Arama sırasında dönem/tür/Türkçe filtreleri uygulanmaz
-                readonly property bool browsing: discoverBridge.searchQuery === ""
-
-                // Dönem
-                Row {
-                    spacing: 8
-                    enabled: filterFlow.browsing
-                    opacity: enabled ? 1 : 0.45
-
-                    Text {
-                        text: "Dönem:"
-                        font.pixelSize: Theme.fontSm
-                        font.bold: true
-                        color: Theme.textSecondary
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-
-                    CustomComboBox {
-                        id: periodCombo
-                        width: 180
-                        textRole: "name"
-                        model: discoverBridge.periods
-                        // Kategori değişince dönem listesi değişir: seçili öğe köprüdeki etkin dönemle eşleşir
-                        currentIndex: {
-                            var ps = discoverBridge.periods
-                            for (var i = 0; i < ps.length; i++)
-                                if (ps[i].key === discoverBridge.activePeriod) return i
-                            return 0
+                        Icon {
+                            name: Icons.sliders
+                            size: 11
+                            color: discoverBridge.activeFilterCount > 0 ? Theme.primaryLight : Theme.textSecondary
+                            anchors.verticalCenter: parent.verticalCenter
                         }
-                        onActivated: {
-                            var p = discoverBridge.periods[currentIndex]
-                            if (p) discoverBridge.setPeriod(p.key)
+
+                        Text {
+                            text: "Filtreler"
+                            font.pixelSize: Theme.fontXs
+                            font.weight: discoverBridge.activeFilterCount > 0 ? Font.DemiBold : Font.Normal
+                            font.family: Theme.fontFamily
+                            color: discoverBridge.activeFilterCount > 0 ? Theme.primaryLight : Theme.textPrimary
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Rectangle {
+                            visible: discoverBridge.activeFilterCount > 0
+                            height: 16
+                            width: Math.max(16, cntTxt.implicitWidth + 8)
+                            radius: 8
+                            color: Theme.primary
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            Text {
+                                id: cntTxt
+                                anchors.centerIn: parent
+                                text: discoverBridge.activeFilterCount
+                                font.pixelSize: 10
+                                font.bold: true
+                                color: "#FFFFFF"
+                            }
                         }
                     }
-                }
 
-                // Tür
-                Row {
-                    spacing: 8
-                    enabled: filterFlow.browsing
-                    opacity: enabled ? 1 : 0.45
-
-                    Text {
-                        text: "Tür:"
-                        font.pixelSize: Theme.fontSm
-                        font.bold: true
-                        color: Theme.textSecondary
-                        anchors.verticalCenter: parent.verticalCenter
+                    MouseArea {
+                        id: fbMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: filterPopover.visible ? filterPopover.close() : filterPopover.open()
                     }
 
-                    GenreSelector {
-                        id: genreSelector
-                        width: 170
-                        genres: discoverBridge.availableGenres
-                        selected: discoverBridge.activeGenres
-                        mode: discoverBridge.genreMode
-                        onSelectionRequested: function(names) { discoverBridge.setGenres(names) }
-                        onModeRequested: function(mode) { discoverBridge.setGenreMode(mode) }
+                    DiscoverFilterPopover {
+                        id: filterPopover
+                        x: parent.width - width
+                        y: parent.height + 6
                     }
                 }
 
-                // Anime (yalnızca Film/Dizi): Animasyon + Japonca orijinal dil
-                CustomCheckBox {
-                    id: animeCheck
-                    text: "Anime"
-                    height: 42
-                    visible: discoverBridge.activeCategory === "Film" || discoverBridge.activeCategory === "Dizi"
-                    enabled: filterFlow.browsing
-                    opacity: enabled ? 1 : 0.45
-                    onToggled: function(isChecked) { discoverBridge.setAnime(isChecked) }
+                // Sırala (Katalog / Arama modunda)
+                CustomComboBox {
+                    id: sortCombo
+                    visible: discoverBridge.viewMode !== "showcase"
+                    width: 126
+                    height: 32
+                    textRole: "name"
+                    readonly property var options: [
+                        { "key": "default", "name": "Varsayılan" },
+                        { "key": "rating",  "name": "Puan (yüksek)" },
+                        { "key": "year",    "name": "Yıl (yeni)" },
+                        { "key": "title",   "name": "Ad (A-Z)" }
+                    ]
+                    model: options
+                    currentIndex: {
+                        for (var i = 0; i < options.length; i++)
+                            if (options[i].key === discoverBridge.sortMode) return i
+                        return 0
+                    }
+                    onActivated: discoverBridge.setSortMode(options[currentIndex].key)
                 }
 
-                Binding { target: animeCheck; property: "checked"; value: discoverBridge.anime }
-
-                // Yıl (onluk): tarih bazlı dönemlerde, Sana Özel'de ve aramada uygulanmaz
-                Row {
-                    spacing: 8
-                    enabled: discoverBridge.yearFilterEnabled
-                    opacity: enabled ? 1 : 0.45
-
-                    Text {
-                        text: "Yıl:"
-                        font.pixelSize: Theme.fontSm
-                        font.bold: true
-                        color: Theme.textSecondary
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-
-                    CustomComboBox {
-                        id: decadeCombo
-                        width: 112
-                        model: discoverBridge.decades
-                        currentIndex: Math.max(0, discoverBridge.decades.indexOf(discoverBridge.decade))
-                        onActivated: discoverBridge.setDecade(currentText)
-                        ToolTip.visible: !discoverBridge.yearFilterEnabled && hovered
-                        ToolTip.text: "Bu dönemde yıl aralığı kendiliğinden belirlenir"
-                    }
-                }
-
-                // Türkçe Yapımlar Filtresi (Film, Dizi, Kitap)
-                CustomCheckBox {
-                    id: trCheck
-                    text: "TR Türkçe Yapımlar"
-                    height: 42
-                    visible: discoverBridge.activeCategory !== "Oyun"
-                    enabled: filterFlow.browsing
-                    opacity: enabled ? 1 : 0.45
-                    onToggled: function(isChecked) {
-                        discoverBridge.setTurkishOnly(isChecked)
-                    }
-                }
-
-                // Platform (yalnızca Oyun)
-                Row {
-                    spacing: 8
-                    visible: discoverBridge.activeCategory === "Oyun"
-                    enabled: filterFlow.browsing
-                    opacity: enabled ? 1 : 0.45
-
-                    Text {
-                        text: "Platform:"
-                        font.pixelSize: Theme.fontSm
-                        font.bold: true
-                        color: Theme.textSecondary
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-
-                    CustomComboBox {
-                        width: 150
-                        model: discoverBridge.platforms
-                        onActivated: discoverBridge.setPlatform(currentText)
-                    }
-                }
-
-                // Sırala (yüklenen sonuçlar üzerinde)
-                Row {
-                    spacing: 8
-
-                    Text {
-                        text: "Sırala:"
-                        font.pixelSize: Theme.fontSm
-                        font.bold: true
-                        color: Theme.textSecondary
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-
-                    CustomComboBox {
-                        id: sortCombo
-                        width: 140
-                        textRole: "name"
-                        readonly property var options: [
-                            { "key": "default", "name": "Varsayılan" },
-                            { "key": "rating",  "name": "Puan (yüksek)" },
-                            { "key": "year",    "name": "Yıl (yeni)" },
-                            { "key": "title",   "name": "Ada göre (A-Z)" }
-                        ]
-                        model: options
-                        onActivated: discoverBridge.setSortMode(options[currentIndex].key)
-                    }
-                }
-
-                // En düşük puan (yüklenen sonuçlar üzerinde)
-                Row {
-                    spacing: 8
-
-                    Text {
-                        text: "Min puan:"
-                        font.pixelSize: Theme.fontSm
-                        font.bold: true
-                        color: Theme.textSecondary
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-
-                    CustomComboBox {
-                        id: minRatingCombo
-                        width: 100
-                        textRole: "name"
-                        readonly property var options: [
-                            { "value": 0, "name": "Hepsi" },
-                            { "value": 6, "name": "6 ve üzeri" },
-                            { "value": 7, "name": "7 ve üzeri" },
-                            { "value": 8, "name": "8 ve üzeri" }
-                        ]
-                        model: options
-                        onActivated: discoverBridge.setMinRating(options[currentIndex].value)
-                    }
-                }
-
-                // +18 (porno/hentai) içerik anahtarı: kapalıyken her yerde süzülür; açmak onay ister
-                CustomCheckBox {
-                    id: adultCheck
-                    text: "+18 içerik"
-                    height: 42
-                    onToggled: function(isChecked) {
-                        if (isChecked) {
-                            adultCheck.checked = false   // onaylanana kadar kapalı kalır
-                            adultConfirm.open()
-                        } else {
-                            discoverBridge.setShowAdult(false)
-                        }
-                    }
-                }
-
-                Binding { target: adultCheck; property: "checked"; value: discoverBridge.showAdult }
-
+                // Yenile
                 IconButton {
-                    size: 42
-                    iconSize: 15
+                    size: 32
+                    iconSize: 12
                     icon: Icons.refresh
                     tip: "Yenile (önbelleği atlayıp yeniden çek)"
                     onClicked: discoverBridge.refresh()
@@ -386,340 +517,405 @@ Rectangle {
             }
         }
 
-        // --- 4. Medya Kartları Grid Alanı ---
-        Item {
+        // --- 4. Aktif Filtre Chip Şeridi ---
+        Flow {
+            id: chipsBar
             width: parent.width
-            height: parent.height - headerItem.height - tabsArea.height - filterBar.height - 3 * parent.spacing
-            clip: true
+            spacing: 6
+            visible: discoverBridge.viewMode === "catalog" && discoverBridge.activeFilterChips.length > 0
 
-            BusyIndicator {
-                anchors.centerIn: parent
-                running: discoverBridge.isLoading
-                visible: discoverBridge.isLoading
-                z: 10
-            }
+            Repeater {
+                model: discoverBridge.activeFilterChips
 
-            EmptyState {
-                anchors.centerIn: parent
-                visible: discoverBridge.items.length === 0 && !discoverBridge.isLoading
-                icon: Icons.search
-                title: discoverBridge.missingKey !== "" ? (discoverBridge.missingKey + " Anahtarı Eksik") : "Sonuç Bulunamadı"
-                description: discoverBridge.missingKey !== ""
-                    ? ("Bu kategori için " + discoverBridge.missingKey + " API anahtarı gerekiyor. Ayarlar sayfasındaki API Anahtarları bölümünden girebilirsiniz.")
-                    : (discoverBridge.emptyHint !== ""
-                        ? discoverBridge.emptyHint
-                        : "Seçtiğiniz kriterlere uygun içerik bulunamadı. Filtreleri değiştirmeyi (en düşük puanı düşürmeyi, gizlenenleri göstermeyi) ya da internet bağlantınızı kontrol etmeyi deneyin.")
-                actionText: discoverBridge.missingKey !== "" ? "Ayarları Aç" : "Yenile"
-                onActionClicked: {
-                    if (discoverBridge.missingKey !== "") root.openSettingsRequested()
-                    else discoverBridge.refresh()
-                }
-            }
-
-            GridView {
-                id: discoverGrid
-                anchors.fill: parent
-                visible: discoverBridge.items.length > 0 && !discoverBridge.isLoading
-                clip: true
-                // Genişliğe göre sütun sayısı hesaplanır; hücreler tüm genişliği doldurur (Faaliyetler grid'iyle aynı).
-                readonly property int minCellWidth: 235
-                readonly property int cardGap: 20
-                cellWidth: Math.floor(width / Math.max(1, Math.floor(width / minCellWidth)))
-                cellHeight: Math.round((cellWidth - cardGap) * 1.5) + 132 + cardGap
-                model: discoverBridge.items
-
-                // Sona yaklaşınca sonraki sayfayı otomatik yükle (alttaki düğme yedek olarak kalır)
-                onAtYEndChanged: {
-                    if (atYEnd && count > 0 && discoverBridge.hasMore && !discoverBridge.isLoadingMore && !discoverBridge.isLoading)
-                        discoverBridge.loadMore()
-                }
-
-                footer: Item {
-                    width: discoverGrid.width
-                    height: discoverBridge.hasMore ? 70 : 0
-                    visible: discoverBridge.hasMore
-
-                    CustomButton {
-                        anchors.centerIn: parent
-                        text: "Daha Fazla Yükle"
-                        icon: Icons.refresh
-                        variant: "secondary"
-                        busy: discoverBridge.isLoadingMore
-                        onClicked: discoverBridge.loadMore()
-                    }
-                }
-
-                delegate: Item {
-                  width: discoverGrid.cellWidth
-                  height: discoverGrid.cellHeight
-
-                  Rectangle {
-                    id: card
-                    // activitiesChanged bildirimi (totalCount) listeyle birlikte bu bağlamayı yeniler
-                    readonly property bool added: { activityBridge.totalCount; return activityBridge.hasActivity(modelData.title, modelData.category) }
-                    width: parent.width - discoverGrid.cardGap
-                    height: parent.height - discoverGrid.cardGap
-                    anchors.centerIn: parent
-                    radius: Theme.radiusLg
-                    color: mediaMouse.containsMouse ? Theme.bgCardElevated : Theme.bgCard
-                    border.color: mediaMouse.containsMouse ? Theme.borderLight : Theme.borderSubtle
+                Rectangle {
+                    height: 26
+                    implicitWidth: chipRow.implicitWidth + 16
+                    radius: 13
+                    color: Theme.primaryGlow
+                    border.color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.45)
                     border.width: 1
-                    clip: true
 
-                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
+                    Row {
+                        id: chipRow
+                        anchors.centerIn: parent
+                        spacing: 6
 
-                    Column {
-                        anchors.fill: parent
-                        spacing: 0
-
-                        // 1. Afiş Görseli (Dikey Poster)
-                        Rectangle {
-                            width: parent.width
-                            height: Math.round(width * 1.5)
-                            color: "#0E0F14"
-                            clip: true
-
-                            // Linear Obsidian Mimari Fallback (özel kategoriler veya kapak yüklenmezse)
-                            Rectangle {
-                                anchors.fill: parent
-                                visible: posterImg.status !== Image.Ready && discoverFallbackCover.status !== Image.Ready
-                                gradient: Gradient {
-                                    GradientStop { position: 0.0; color: "#171821" }
-                                    GradientStop { position: 1.0; color: "#0E0F14" }
-                                }
-                            }
-
-                            Rectangle {
-                                anchors.fill: parent
-                                visible: posterImg.status !== Image.Ready && discoverFallbackCover.status !== Image.Ready
-                                gradient: Gradient {
-                                    GradientStop { position: 0.0; color: Qt.rgba(Theme.categoryColor(modelData.category).r, Theme.categoryColor(modelData.category).g, Theme.categoryColor(modelData.category).b, 0.16) }
-                                    GradientStop { position: 0.48; color: "transparent" }
-                                }
-                            }
-
-                            Rectangle {
-                                width: 58
-                                height: 58
-                                radius: 14
-                                anchors.centerIn: parent
-                                visible: posterImg.status !== Image.Ready && discoverFallbackCover.status !== Image.Ready
-                                color: Qt.rgba(1, 1, 1, 0.03)
-                                border.color: Qt.rgba(Theme.categoryColor(modelData.category).r, Theme.categoryColor(modelData.category).g, Theme.categoryColor(modelData.category).b, 0.30)
-                                border.width: 1
-
-                                Icon {
-                                    name: Theme.categoryIcon(modelData.category)
-                                    size: 22
-                                    color: Qt.lighter(Theme.categoryColor(modelData.category), 1.25)
-                                    anchors.centerIn: parent
-                                }
-                            }
-
-                            Image {
-                                id: discoverFallbackCover
-                                anchors.fill: parent
-                                source: Theme.categoryCover(modelData.category)
-                                fillMode: Image.PreserveAspectCrop
-                                sourceSize.width: 430
-                                asynchronous: true
-                                visible: posterImg.status !== Image.Ready && String(source) !== ""
-                            }
-
-                            Image {
-                                id: posterImg
-                                anchors.fill: parent
-                                source: (modelData.poster || modelData.image || "")
-                                fillMode: Image.PreserveAspectCrop
-                                sourceSize.width: 430
-                                asynchronous: true
-                            }
-
-                            Rectangle {
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.bottom: parent.bottom
-                                height: 44
-                                gradient: Gradient {
-                                    GradientStop { position: 0.0; color: "transparent" }
-                                    GradientStop { position: 1.0; color: Qt.rgba(11 / 255, 11 / 255, 15 / 255, 0.45) }
-                                }
-                            }
-
-                            // Kategori Rozeti
-                            Badge {
-                                anchors.top: parent.top
-                                anchors.left: parent.left
-                                anchors.margins: 8
-                                text: modelData.category
-                                badgeColor: Theme.categoryColor(modelData.category)
-                                filled: true
-                            }
-
-                            // İlgilenmiyorum (afişin sağ altı)
-                            IconButton {
-                                anchors.bottom: parent.bottom
-                                anchors.right: parent.right
-                                anchors.margins: 8
-                                size: 30
-                                iconSize: 12
-                                overlay: true
-                                icon: Icons.eye_slash
-                                tip: "İlgilenmiyorum (öneriden gizle)"
-                                onClicked: discoverBridge.hideItem(modelData.category, modelData.id, modelData.title)
-                            }
-
-                            // Zaten Ekli Rozeti (afişin sol altı)
-                            Badge {
-                                visible: card.added
-                                anchors.bottom: parent.bottom
-                                anchors.left: parent.left
-                                anchors.margins: 8
-                                text: "Faaliyetlerinde var"
-                                badgeColor: Theme.success
-                                filled: true
-                            }
-
-                            // Puan Rozeti
-                            Rectangle {
-                                anchors.top: parent.top
-                                anchors.right: parent.right
-                                anchors.margins: 8
-                                width: 44
-                                height: 24
-                                radius: Theme.radiusSm
-                                color: Qt.rgba(0, 0, 0, 0.75)
-                                visible: modelData.rating > 0
-
-                                Row {
-                                    anchors.centerIn: parent
-                                    spacing: 3
-
-                                    Icon {
-                                        name: Icons.star
-                                        size: 10
-                                        color: Theme.warning
-                                        anchors.verticalCenter: parent.verticalCenter
-                                    }
-
-                                    Text {
-                                        text: modelData.rating > 0 ? modelData.rating.toFixed(1) : ""
-                                        font.pixelSize: Theme.fontXs
-                                        font.bold: true
-                                        color: "#FFFFFF"
-                                        anchors.verticalCenter: parent.verticalCenter
-                                    }
-                                }
-                            }
+                        Text {
+                            text: modelData.label
+                            font.pixelSize: Theme.fontXs - 1
+                            font.weight: Font.Medium
+                            font.family: Theme.fontFamily
+                            color: Theme.primaryLight
+                            anchors.verticalCenter: parent.verticalCenter
                         }
 
-                        // 2. Bilgiler Alanı
-                        Column {
-                            width: parent.width
-                            height: 132
-                            padding: 10
-                            spacing: 6
-
-                            Text {
-                                text: modelData.title
-                                font.pixelSize: Theme.fontSm + 1
-                                font.bold: true
-                                font.family: Theme.fontFamily
-                                color: Theme.textPrimary
-                                elide: Text.ElideRight
-                                width: parent.width - 20
-                            }
-
-                            Text {
-                                text: modelData.overview || "Açıklama bulunmuyor."
-                                font.pixelSize: Theme.fontXs
-                                font.family: Theme.fontFamily
-                                color: Theme.textSecondary
-                                wrapMode: Text.WordWrap
-                                elide: Text.ElideRight
-                                maximumLineCount: 2
-                                width: parent.width - 20
-                                height: 28  // sabit: açıklama 1 satır olsa da düğmeler kartlar arasında hizalı kalır
-                            }
-
-                            Item { width: 1; height: 1 }
-
-                            // Faaliyetlerime Ekle Butonu
-                            Row {
-                                spacing: 6
-                                width: parent.width - 20
-
-                                CustomButton {
-                                    text: card.added ? "Tekrar Ekle" : "Faaliyetlerime Ekle"
-                                    icon: Icons.add
-                                    variant: card.added ? "secondary" : "primary"
-                                    width: parent.width - 36 - 6
-                                    fontSize: Theme.fontXs
-                                    onClicked: root.handleQuickAdd(modelData.category, modelData.title, modelData.rating)
-                                }
-
-                                IconButton {
-                                    size: 36
-                                    icon: Icons.bookmark
-                                    tip: "Plana ekle (Hedefler > Keşfet Listem)"
-                                    accent: Theme.accent
-                                    onClicked: discoverBridge.addToPlans(modelData.category, modelData.title)
-                                }
-                            }
+                        Icon {
+                            name: Icons.close
+                            size: 9
+                            color: Theme.primaryLight
+                            anchors.verticalCenter: parent.verticalCenter
                         }
                     }
 
                     MouseArea {
-                        id: mediaMouse
                         anchors.fill: parent
-                        hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        z: -1
-                        onClicked: {
-                            previewModal.openWith(modelData)
-                            discoverBridge.fetchItemDetails(modelData.category, modelData.id)
+                        onClicked: discoverBridge.removeFilterChip(modelData.key)
+                    }
+                }
+            }
+
+            Rectangle {
+                height: 26
+                implicitWidth: clearTxt.implicitWidth + 14
+                radius: 13
+                color: clearHover.containsMouse ? Theme.bgCardElevated : "transparent"
+
+                Text {
+                    id: clearTxt
+                    anchors.centerIn: parent
+                    text: "Temizle"
+                    font.pixelSize: Theme.fontXs - 1
+                    font.weight: Font.Medium
+                    font.family: Theme.fontFamily
+                    color: Theme.textSecondary
+                }
+
+                MouseArea {
+                    id: clearHover
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: discoverBridge.clearAllFilters()
+                }
+            }
+        }
+
+        // --- 5. Ana İçerik Alanı (Vitrin veya Katalog) ---
+        Item {
+            width: parent.width
+            height: parent.height - headerItem.height - tabsArea.height - controlsRow.height - (chipsBar.visible ? chipsBar.height + parent.spacing : 0) - 3 * parent.spacing
+            clip: true
+
+            // ---------------- A. VİTRİN MODU ("Sana Özel") ----------------
+            Item {
+                anchors.fill: parent
+                visible: discoverBridge.viewMode === "showcase"
+
+                BusyIndicator {
+                    anchors.centerIn: parent
+                    running: discoverBridge.isLoadingShowcase
+                    visible: discoverBridge.isLoadingShowcase
+                    z: 10
+                }
+
+                EmptyState {
+                    anchors.centerIn: parent
+                    visible: !discoverBridge.isLoadingShowcase && discoverBridge.showcaseShelves.length === 0
+                    icon: Icons.wand
+                    title: discoverBridge.missingKey !== "" ? (discoverBridge.missingKey + " Anahtarı Eksik") : "Vitrin Oluşturulamadı"
+                    description: discoverBridge.missingKey !== ""
+                        ? ("Bu kategori için " + discoverBridge.missingKey + " API anahtarı gerekiyor. Ayarlar sayfasından ekleyebilirsiniz.")
+                        : (discoverBridge.emptyHint !== "" ? discoverBridge.emptyHint : "Şu an öneri şeridi getirilemedi. İnternet bağlantınızı kontrol edip yenileyin.")
+                    actionText: discoverBridge.missingKey !== "" ? "Ayarları Aç" : "Yenile"
+                    onActionClicked: {
+                        if (discoverBridge.missingKey !== "") root.openSettingsRequested()
+                        else discoverBridge.openShowcase(true)
+                    }
+                }
+
+                Flickable {
+                    id: showcaseFlick
+                    anchors.fill: parent
+                    visible: !discoverBridge.isLoadingShowcase && discoverBridge.showcaseShelves.length > 0
+                    contentWidth: width
+                    contentHeight: showcaseCol.implicitHeight + 28
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+                    Column {
+                        id: showcaseCol
+                        width: showcaseFlick.width
+                        spacing: 28
+
+                        // Profil yoksa yumuşak onboarding şeridi
+                        Rectangle {
+                            visible: !discoverBridge.hasProfile
+                            width: parent.width
+                            height: 44
+                            radius: Theme.radiusMd
+                            color: Theme.primaryGlow
+                            border.color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.35)
+                            border.width: 1
+
+                            Row {
+                                anchors.left: parent.left
+                                anchors.leftMargin: 14
+                                anchors.right: parent.right
+                                anchors.rightMargin: 14
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 10
+
+                                Icon {
+                                    name: Icons.wand
+                                    size: 13
+                                    color: Theme.primaryLight
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+
+                                Text {
+                                    width: parent.width - 26
+                                    text: "Kişiselleştirilmiş öneriler için bu kategorideki birkaç faaliyetine 8 ve üzeri puan ver."
+                                    font.pixelSize: Theme.fontSm
+                                    font.family: Theme.fontFamily
+                                    color: Theme.textPrimary
+                                    elide: Text.ElideRight
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                            }
+                        }
+
+                        // Kürasyon Şeritleri
+                        Repeater {
+                            model: discoverBridge.showcaseShelves
+
+                            Column {
+                                width: showcaseCol.width
+                                spacing: 12
+
+                                readonly property bool isGameShelf: discoverBridge.activeCategory === "Oyun"
+                                readonly property int shelfCardWidth: isGameShelf ? 296 : 186
+                                readonly property int shelfHeight: isGameShelf ? (Math.round(shelfCardWidth * 9.0 / 16.0) + 116) : (Math.round(shelfCardWidth * 1.5) + 124)
+
+                                // Şerit Başlığı + Kaydırma Okları + Tümünü Gör
+                                Item {
+                                    width: parent.width
+                                    height: 36
+
+                                    Column {
+                                        anchors.left: parent.left
+                                        anchors.right: shelfActions.left
+                                        anchors.rightMargin: 12
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        spacing: 2
+
+                                        Text {
+                                            text: modelData.title
+                                            font.pixelSize: Theme.fontLg
+                                            font.weight: Font.DemiBold
+                                            font.family: Theme.fontFamily
+                                            color: Theme.textPrimary
+                                            elide: Text.ElideRight
+                                            width: parent.width
+                                        }
+
+                                        Text {
+                                            visible: (modelData.subtitle || "") !== ""
+                                            text: modelData.subtitle || ""
+                                            font.pixelSize: Theme.fontXs
+                                            font.family: Theme.fontFamily
+                                            color: Theme.textMuted
+                                            elide: Text.ElideRight
+                                            width: parent.width
+                                        }
+                                    }
+
+                                    Row {
+                                        id: shelfActions
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        spacing: 6
+
+                                        IconButton {
+                                            size: 28
+                                            iconSize: 10
+                                            icon: Icons.chevron_left
+                                            tip: "Sola kaydır"
+                                            enabled: shelfList.contentX > 2
+                                            onClicked: shelfList.contentX = Math.max(0, shelfList.contentX - (shelfCardWidth + 16) * 2)
+                                        }
+
+                                        IconButton {
+                                            size: 28
+                                            iconSize: 10
+                                            icon: Icons.chevron_right
+                                            tip: "Sağa kaydır"
+                                            enabled: shelfList.contentWidth > shelfList.width && shelfList.contentX < shelfList.contentWidth - shelfList.width - 2
+                                            onClicked: shelfList.contentX = Math.min(Math.max(0, shelfList.contentWidth - shelfList.width), shelfList.contentX + (shelfCardWidth + 16) * 2)
+                                        }
+
+                                        Rectangle {
+                                            visible: (modelData.targetPeriod || "") !== ""
+                                            height: 28
+                                            implicitWidth: seeAllRow.implicitWidth + 16
+                                            radius: Theme.radiusSm
+                                            color: seeAllMouse.containsMouse ? Theme.bgCardElevated : "transparent"
+
+                                            Row {
+                                                id: seeAllRow
+                                                anchors.centerIn: parent
+                                                spacing: 5
+
+                                                Text {
+                                                    text: "Tümünü Gör"
+                                                    font.pixelSize: Theme.fontXs
+                                                    font.weight: Font.Medium
+                                                    font.family: Theme.fontFamily
+                                                    color: Theme.primaryLight
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                }
+
+                                                Icon {
+                                                    name: Icons.arrow_right
+                                                    size: 10
+                                                    color: Theme.primaryLight
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                }
+                                            }
+
+                                            MouseArea {
+                                                id: seeAllMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: discoverBridge.openCatalog(modelData.targetPeriod)
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Yatay Kart Şeridi
+                                ListView {
+                                    id: shelfList
+                                    width: parent.width
+                                    height: parent.shelfHeight
+                                    orientation: ListView.Horizontal
+                                    spacing: 16
+                                    clip: true
+                                    boundsBehavior: Flickable.StopAtBounds
+                                    model: modelData.items
+
+                                    Behavior on contentX { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+
+                                    delegate: DiscoverMediaCard {
+                                        width: shelfList.parent.shelfCardWidth
+                                        itemData: modelData
+                                        isLandscape: shelfList.parent.isGameShelf
+                                        onCardClicked: function(item) { root.openPreview(item) }
+                                        onQuickAdd: function(cat, title, rating) { root.handleQuickAdd(cat, title, rating) }
+                                        onAddToPlan: function(cat, title) { discoverBridge.addToPlans(cat, title) }
+                                        onHideRequested: function(cat, itemId, title) { discoverBridge.hideItem(cat, itemId, title) }
+                                    }
+                                }
+                            }
                         }
                     }
-                  }
+                }
+            }
+
+            // ---------------- B. KATALOG & ARAMA MODU (Izgara) ----------------
+            Item {
+                anchors.fill: parent
+                visible: discoverBridge.viewMode !== "showcase"
+
+                BusyIndicator {
+                    anchors.centerIn: parent
+                    running: discoverBridge.isLoading
+                    visible: discoverBridge.isLoading
+                    z: 10
+                }
+
+                EmptyState {
+                    anchors.centerIn: parent
+                    visible: discoverBridge.items.length === 0 && !discoverBridge.isLoading
+                    icon: Icons.search
+                    title: discoverBridge.missingKey !== "" ? (discoverBridge.missingKey + " Anahtarı Eksik") : "Sonuç Bulunamadı"
+                    description: discoverBridge.missingKey !== ""
+                        ? ("Bu kategori için " + discoverBridge.missingKey + " API anahtarı gerekiyor. Ayarlar sayfasındaki API Anahtarları bölümünden girebilirsiniz.")
+                        : (discoverBridge.emptyHint !== ""
+                            ? discoverBridge.emptyHint
+                            : "Seçtiğiniz kriterlere uygun içerik bulunamadı. Filtreleri değiştirmeyi veya sıfırlamayı deneyin.")
+                    actionText: discoverBridge.missingKey !== "" ? "Ayarları Aç" : (discoverBridge.activeFilterCount > 0 ? "Filtreleri Sıfırla" : "Yenile")
+                    onActionClicked: {
+                        if (discoverBridge.missingKey !== "") root.openSettingsRequested()
+                        else if (discoverBridge.activeFilterCount > 0) discoverBridge.clearAllFilters()
+                        else discoverBridge.refresh()
+                    }
+                }
+
+                GridView {
+                    id: discoverGrid
+                    anchors.fill: parent
+                    visible: discoverBridge.items.length > 0 && !discoverBridge.isLoading
+                    clip: true
+                    readonly property bool isGame: discoverBridge.activeCategory === "Oyun"
+                    readonly property int minCellWidth: isGame ? 296 : 208
+                    readonly property int cardGap: 18
+                    cellWidth: Math.floor(width / Math.max(1, Math.floor(width / minCellWidth)))
+                    cellHeight: isGame
+                        ? (Math.round((cellWidth - cardGap) * 9.0 / 16.0) + 116 + cardGap)
+                        : (Math.round((cellWidth - cardGap) * 1.5) + 124 + cardGap)
+                    model: discoverBridge.items
+
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+                    onAtYEndChanged: {
+                        if (atYEnd && count > 0 && discoverBridge.hasMore && !discoverBridge.isLoadingMore && !discoverBridge.isLoading)
+                            discoverBridge.loadMore()
+                    }
+
+                    footer: Item {
+                        width: discoverGrid.width
+                        height: discoverBridge.hasMore ? 68 : 12
+                        visible: discoverBridge.hasMore
+
+                        CustomButton {
+                            anchors.centerIn: parent
+                            text: "Daha Fazla Yükle"
+                            icon: Icons.refresh
+                            variant: "secondary"
+                            busy: discoverBridge.isLoadingMore
+                            onClicked: discoverBridge.loadMore()
+                        }
+                    }
+
+                    delegate: Item {
+                        width: discoverGrid.cellWidth
+                        height: discoverGrid.cellHeight
+
+                        DiscoverMediaCard {
+                            width: parent.width - discoverGrid.cardGap
+                            anchors.centerIn: parent
+                            itemData: modelData
+                            isLandscape: discoverGrid.isGame
+                            onCardClicked: function(item) { root.openPreview(item) }
+                            onQuickAdd: function(cat, title, rating) { root.handleQuickAdd(cat, title, rating) }
+                            onAddToPlan: function(cat, title) { discoverBridge.addToPlans(cat, title) }
+                            onHideRequested: function(cat, itemId, title) { discoverBridge.hideItem(cat, itemId, title) }
+                        }
+                    }
                 }
             }
         }
     }
 
-    ConfirmationModal {
-        id: adultConfirm
-        title: "Yetişkin İçerik"
-        message: "+18 içerik açılırsa Keşfet'te yetişkinlere yönelik içerikler de listelenebilir. Göstermek istiyor musunuz?"
-        confirmText: "Göster"
-        cancelText: "Vazgeç"
-        isDanger: false
-        onConfirmed: discoverBridge.setShowAdult(true)
-    }
-
-    // ✨ Rastgele Öneri Modalı ✨
+    // Rastgele Öneri Modalı
     RandomPickModal {
         id: randomPickModal
         onPlanRequested: function(cat, title) { discoverBridge.addToPlans(cat, title) }
         onHideRequested: function(cat, itemId, title) { discoverBridge.hideItem(cat, itemId, title) }
-        onAddRequested: function(cat, title, rat) {
-            root.handleQuickAdd(cat, title, rat)
-        }
+        onAddRequested: function(cat, title, rat) { root.handleQuickAdd(cat, title, rat) }
+        onDetailsRequested: function(item) { root.openPreview(item) }
     }
 
-    // 🔎 İçerik Önizleme Modalı
+    // İçerik Önizleme Modalı
     MediaPreviewModal {
         id: previewModal
         onPlanRequested: function(cat, title) { discoverBridge.addToPlans(cat, title) }
         onHideRequested: function(cat, itemId, title) { discoverBridge.hideItem(cat, itemId, title) }
-        onAddRequested: function(cat, title, rat) {
-            root.handleQuickAdd(cat, title, rat)
-        }
-    }
-
-    Connections {
-        target: discoverBridge
-        function onRandomRecommendationFound(item) {
-            randomPickModal.openWith(item)
-        }
+        onAddRequested: function(cat, title, rat) { root.handleQuickAdd(cat, title, rat) }
+        onSimilarClicked: function(item) { root.openPreview(item) }
     }
 }

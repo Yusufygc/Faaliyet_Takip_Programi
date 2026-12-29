@@ -71,8 +71,10 @@ def bridge(monkeypatch: pytest.MonkeyPatch) -> tuple[db.DiscoverBridge, FakeApi]
     monkeypatch.setattr(db.DiscoverBridge, "_detect_missing_key", lambda self: "TMDB")
     model = db.DiscoverBridge()
     model._hidden_repo.clear()  # testler arası temiz başlangıç (ortak geçici DB)
+    model._disk_cache.clear()
     yield model, api
     model._hidden_repo.clear()
+    model._disk_cache.clear()
 
 
 def test_same_filter_is_served_from_cache_and_refresh_bypasses_it(bridge: tuple[db.DiscoverBridge, FakeApi]) -> None:
@@ -370,3 +372,119 @@ def test_adult_search_terms_are_hidden_when_switch_is_off(bridge: tuple[db.Disco
     model.setShowAdult(True)  # anahtar açılınca aynı arama sonuç verir
     wait_for(lambda: len(model.items) == 1)
     assert model.emptyHint == "" or model.items
+
+
+def test_discover_cache_ttl_and_prefix_delete() -> None:
+    from database.discover_cache import DiscoverCache
+
+    cache = DiscoverCache()
+    cache.clear()
+    cache.set("detail:Film:1", {"genres": "Bilim Kurgu"}, 60)
+    cache.set("detail:Film:2", {"genres": "Dram"}, 60)
+    cache.set("seed:tmdb_movie:dune", {"id": 438631}, 60)
+
+    assert cache.get("detail:Film:1") == {"genres": "Bilim Kurgu"}
+    cache.delete_prefix("detail:Film:")
+    assert cache.get("detail:Film:1") is None
+    assert cache.get("seed:tmdb_movie:dune") == {"id": 438631}
+
+    cache.set("expired:key", {"x": 1}, 1)
+    with __import__("database.connection", fromlist=["get_db"]).get_db() as conn:
+        conn.execute("UPDATE discover_cache SET expires_at = 0 WHERE cache_key = ?", ("expired:key",))
+    assert cache.get("expired:key") is None
+    cache.clear()
+
+
+def test_recommendation_engine_showcase_dedup_and_watchlist_random(monkeypatch: pytest.MonkeyPatch) -> None:
+    from database.discover_cache import DiscoverCache
+    from database.hidden_repository import HiddenRepository
+    from database.plan_repository import PlanRepository
+    from database.repository import ActivityRepository
+    from models import Plan
+    from services.recommendation_engine import RecommendationEngine
+
+    cache = DiscoverCache()
+    cache.clear()
+    act_repo = ActivityRepository()
+    hidden_repo = HiddenRepository()
+    hidden_repo.clear()
+    plan_repo = PlanRepository()
+
+    class StubApi:
+        def get_personal(self, cat, seeds, seed_cache=None):
+            return [{"id": 10, "title": "Ortak", "rating": 8.5, "reason": "Dune benzeri"}, {"id": 11, "title": "Kişisel", "rating": 8.0}]
+
+        def get_seed_similar(self, cat, seed, seed_cache=None):
+            return [
+                {"id": 10, "title": "Ortak", "rating": 8.5},  # üst şeritte var -> tekilleştirilir
+                {"id": 21, "title": "Sim 1", "rating": 7.9},
+                {"id": 22, "title": "Sim 2", "rating": 7.8},
+                {"id": 23, "title": "Sim 3", "rating": 7.7},
+                {"id": 24, "title": "Sim 4", "rating": 7.6},
+            ]
+
+        def get_recommendations(self, cat, period, *args, **kwargs):
+            return [{"id": 11, "title": "Kişisel", "rating": 8.0}, {"id": 31 if period == "this_month" else 41, "title": f"{period} item", "rating": 7.5}]
+
+    monkeypatch.setattr(act_repo, "get_rated_activities", lambda cat, limit=80: [("Dune", 10, "2026-01-01")])
+    monkeypatch.setattr(act_repo, "get_type_name_pairs", lambda: [("Film", "Dune"), ("Film", "Sim 1")])
+
+    engine = RecommendationEngine(StubApi(), act_repo, hidden_repo, plan_repo, cache)
+    showcase = engine.build_showcase("Film", show_adult=False, hide_owned=True, force=True)
+    assert showcase["hasProfile"] is True
+    assert "Dune" in showcase["tasteSummary"]
+    shelf_ids = [s["id"] for s in showcase["shelves"]]
+    assert shelf_ids == ["for_you", "seed_spotlight", "this_month", "hidden_gems"]
+    all_ids = [it["id"] for s in showcase["shelves"] for it in s["items"]]
+    assert len(all_ids) == len(set(all_ids))  # şeritler arası tekrar yok
+    assert 21 not in all_ids  # hide_owned=True Sim 1'i gizledi
+
+    # Watchlist random
+    plan_repo.add_plan(Plan(None, "Film: Blade Runner 2049", "Not", "yearly", 2026, None, "planned", "medium", "2026-01-01"))
+    picked = engine.pick_watchlist_random("Film")
+    assert picked is not None and picked["fromWatchlist"] is True
+    cache.clear()
+
+
+def test_bridge_showcase_chips_hide_owned_and_plans_state(bridge: tuple[db.DiscoverBridge, FakeApi], monkeypatch: pytest.MonkeyPatch) -> None:
+    model, api = bridge
+    api.results = [
+        {"title": "Zaten Ekli", "rating": 8.5, "id": 1},
+        {"title": "Yeni Yapım", "rating": 7.8, "id": 2},
+    ]
+    monkeypatch.setattr(model._activity_repo, "get_type_name_pairs", lambda: [("Film", "Zaten Ekli")])
+
+    model.openCatalog("all_time_best")
+    wait_for(lambda: len(model.items) == 2 and not model.isLoading)
+    assert model.viewMode == "catalog"
+
+    model.setHideOwned(True)
+    assert [it["title"] for it in model.items] == ["Yeni Yapım"]
+    model.setHideOwned(False)
+    assert len(model.items) == 2
+
+    model.setGenres(["Aksiyon"])
+    model.setMinRating(7)
+    model.setTurkishOnly(True)
+    assert model.activeFilterCount == 3
+    chip_keys = [c["key"] for c in model.activeFilterChips]
+    assert "genre:Aksiyon" in chip_keys and "min_rating" in chip_keys and "turkish" in chip_keys
+
+    model.removeFilterChip("turkish")
+    assert model.isTurkish is False
+    model.clearAllFilters()
+    assert model.activeFilterCount == 0 and model.activeFilterChips == []
+
+    assert model.addToPlans("Film", "Yeni Yapım") is True
+    assert model.isInPlans("Film", "Yeni Yapım") is True
+    model.invalidateUserCaches()
+    assert model.isInPlans("Film", "Yeni Yapım") is True
+
+    monkeypatch.setattr(model._engine, "build_showcase", lambda *a, **k: {
+        "tasteSummary": "Interstellar zevkine göre",
+        "hasProfile": True,
+        "shelves": [{"id": "for_you", "title": "Senin Zevkine Göre", "subtitle": "", "targetPeriod": "for_you", "items": api.results}],
+    })
+    model.openShowcase(True)
+    wait_for(lambda: model.viewMode == "showcase" and not model.isLoadingShowcase and len(model.showcaseShelves) == 1)
+    assert model.hasProfile is True and "Interstellar" in model.tasteSummary

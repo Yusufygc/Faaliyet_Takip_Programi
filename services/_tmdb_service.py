@@ -1,7 +1,7 @@
 # services/_tmdb_service.py
 """TMDB film ve dizi servislerinin ortak gövdesi (dönem -> discover/uç eşlemesi, arama, detay, sana özel)."""
 from logger_setup import logger
-from services._base_api_service import _BaseApiService, ITEMS_PER_PAGE
+from services._base_api_service import _BaseApiService
 from services.content_filter import TMDB_ADULT_KEYWORD_IDS, tmdb_item_adult
 from services.discover_filters import DiscoverFilters
 from services.recommendation_config import PERIODS
@@ -41,11 +41,24 @@ class _TmdbService(_BaseApiService):
         return params
 
     def _discover(self, page, flt: DiscoverFilters, sort_by, extra=None, date_range=None, turkish=False) -> list:
-        """`/discover/<tür>`: tür (VE: `,` / VEYA: `|`), anime, yıl/tarih, +18 dışlaması ile."""
+        """`/discover/<tür>`: tür (VE: `,` / VEYA: `|`), anime, yıl/tarih, min puan, sıralama, +18 dışlaması ile."""
         params = self._params(page, flt.show_adult)
-        params['sort_by'] = sort_by
+        effective_sort = sort_by
+        if flt.sort_mode == "rating":
+            effective_sort = "vote_average.desc"
+        elif flt.sort_mode == "year":
+            effective_sort = f"{self.DATE_FILTER}.desc"
+        elif flt.sort_mode == "title":
+            effective_sort = "title.asc" if self.KIND == "movie" else "name.asc"
+        params['sort_by'] = effective_sort
         if extra:
             params.update(extra)
+        if flt.min_rating > 0:
+            params['vote_average.gte'] = max(float(params.get('vote_average.gte', 0) or 0), flt.min_rating)
+            if 'vote_count.gte' not in params:
+                params['vote_count.gte'] = 50
+        if flt.sort_mode == "rating":
+            params['vote_count.gte'] = max(int(params.get('vote_count.gte', 0) or 0), 100)
 
         genre_ids = list(flt.genres)
         client_genre = None
@@ -84,10 +97,15 @@ class _TmdbService(_BaseApiService):
                     return []
                 return self._discover(page, flt, 'popularity.desc', date_range=(start, end), turkish=is_turkish)
             if period_type == 'cult':
-                return self._cult(page, flt)
+                return self._cult(page, flt, is_turkish)
             if period_type == 'hidden':
                 low, high = self.HIDDEN_VOTES_TR if is_turkish else self.HIDDEN_VOTES
-                extra = {'vote_count.gte': low, 'vote_count.lte': high, 'vote_average.gte': 7.5}
+                extra = {
+                    'vote_count.gte': low,
+                    'vote_count.lte': high,
+                    'vote_average.gte': 7.5,
+                    'without_genres': '99,10402',  # konser ve belgeselleri dışla
+                }
                 return self._discover(page, flt, 'vote_average.desc', extra, flt.year_dates(), is_turkish)
             if period_type == 'upcoming':
                 return self._upcoming(page, flt, is_turkish)
@@ -119,22 +137,14 @@ class _TmdbService(_BaseApiService):
         extra = {'region': 'TR'} if self.KIND == 'movie' else None
         return self._endpoint(self.UPCOMING_ENDPOINT, page, extra)
 
-    def _cult(self, page, flt) -> list:
-        """Elle seçilmiş kült liste (sabit kimlikler): tür/yıl/anime filtreleri istemci tarafında uygulanır."""
-        start = (page - 1) * ITEMS_PER_PAGE
-        results = []
-        for item_id in self.CULT_IDS[start:start + ITEMS_PER_PAGE]:
-            try:
-                data = self._request_with_retry(
-                    f"{_TMDB_BASE}/{self.KIND}/{item_id}",
-                    {'api_key': self._get_key(KEYRING_KEY_TMDB), 'language': 'tr-TR'},
-                ).json()
-            except Exception:
-                continue
-            parsed = self._parse_item(data)
-            if parsed['image'] and self._cult_matches(data, parsed, flt):
-                results.append(parsed)
-        return results
+    def _cult(self, page, flt, is_turkish=False) -> list:
+        """Dinamik kült klasikler listesi: 2008 öncesi yüksek puanlı ve bol oylu yapımlar (tek istek)."""
+        extra = {
+            'vote_average.gte': 7.8,
+            'vote_count.gte': 150 if is_turkish else 1500,
+        }
+        date_range = flt.year_dates() or ('1950-01-01', '2008-12-31')
+        return self._discover(page, flt, 'vote_average.desc', extra, date_range, is_turkish)
 
     @staticmethod
     def _cult_matches(data: dict, parsed: dict, flt: DiscoverFilters) -> bool:
@@ -174,12 +184,20 @@ class _TmdbService(_BaseApiService):
             logger.error(f"{self.LABEL} arama beklenmeyen hata: {e}")
         return []
 
-    def fetch_personal(self, titles) -> list:
-        """Sevilen başlıklardan öneriler (tek sayfa)."""
+    def fetch_personal(self, titles, seed_cache=None) -> list:
+        """Sevilen başlıklardan ağırlıklı öneriler (tek sayfa)."""
         try:
-            return self._tmdb_personal(self.KIND, titles, self._parse_item)
+            return self._tmdb_personal(self.KIND, titles, self._parse_item, seed_cache=seed_cache)
         except Exception as e:
             logger.error(f"{self.LABEL} sana özel öneri hatası: {e}")
+            return []
+
+    def fetch_seed_similar(self, seed_title, seed_cache=None) -> list:
+        """Tek bir tohum başlığına benzer öneriler (vitrin şeridi için)."""
+        try:
+            return self._tmdb_seed_recommendations(self.KIND, seed_title, self._parse_item, seed_cache=seed_cache)
+        except Exception as e:
+            logger.error(f"{self.LABEL} tohum benzer öneri hatası: {e}")
             return []
 
     def _parse_item(self, item) -> dict:
@@ -220,6 +238,43 @@ class _TmdbService(_BaseApiService):
         """Alt sınıfa özgü ek ayrıntı alanları (süre, sezon vb.)."""
         return {}
 
+    @staticmethod
+    def _english_overview_fallback(data: dict) -> str:
+        """Türkçe açıklama boşsa İngilizce çeviriden özeti alır."""
+        tr_overview = str(data.get('overview') or '').strip()
+        if tr_overview:
+            return tr_overview
+        translations = (data.get('translations') or {}).get('translations') or []
+        for entry in translations:
+            if entry.get('iso_639_1') == 'en':
+                en_overview = str((entry.get('data') or {}).get('overview') or '').strip()
+                if en_overview:
+                    return en_overview
+        return ""
+
+    def _parse_similar(self, data: dict) -> list:
+        """Önizleme modalı için en fazla 6 benzer yapım."""
+        results = []
+        for item in ((data.get('recommendations') or {}).get('results') or []):
+            parsed = self._parse_item(item)
+            if not parsed.get('image') or parsed.get('adult'):
+                continue
+            p_url = parsed['image']
+            results.append({
+                'id': parsed.get('id'),
+                'title': str(parsed.get('title') or 'İsimsiz'),
+                'category': self.LABEL,
+                'poster': p_url,
+                'image': p_url,
+                'rating': float(parsed.get('rating') or 0.0),
+                'year': str(parsed.get('date') or '')[:4],
+                'overview': str(parsed.get('description') or ''),
+                'adult': bool(parsed.get('adult')),
+            })
+            if len(results) >= 6:
+                break
+        return results
+
     def fetch_details(self, item_id) -> dict:
         try:
             data = self._request_with_retry(
@@ -227,18 +282,23 @@ class _TmdbService(_BaseApiService):
                 {
                     'api_key': self._get_key(KEYRING_KEY_TMDB),
                     'language': 'tr-TR',
-                    'append_to_response': 'credits,videos,watch/providers',
+                    'append_to_response': 'credits,videos,watch/providers,recommendations,translations',
                     'include_video_language': 'tr,en',
                 },
             ).json()
+            description = self._english_overview_fallback(data)
+            if len(description) > 650:
+                description = description[:650] + "..."
             details = {
                 'genres': ", ".join(g.get('name', '') for g in data.get('genres', []) if g.get('name')),
                 'cast': ", ".join(c.get('name', '') for c in data.get('credits', {}).get('cast', [])[:5] if c.get('name')),
                 'tagline': data.get('tagline') or "",
+                'description': description,
                 'voteCount': data.get('vote_count') or 0,
                 'providers': self._providers_text(data),
                 'linkUrl': self._trailer_url(data),
                 'linkLabel': 'Fragmanı İzle',
+                'similar': self._parse_similar(data),
             }
             details.update(self._details_extra(data))
             return details

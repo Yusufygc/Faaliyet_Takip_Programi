@@ -32,12 +32,19 @@ class ApiService:
             return []
         return service.fetch(period, DiscoverFilters.build(genres, filters), page, is_turkish)
 
-    def get_personal(self, category, seeds) -> list:
-        """Kullanıcının yüksek puan verdiği başlıklara (tohum) göre öneri; Kitap desteklenmez."""
+    def get_personal(self, category, seeds, seed_cache=None) -> list:
+        """Kullanıcının yüksek puan verdiği başlıklara (tohum) göre öneri."""
         if not seeds:
             return []
-        service = {'Film': self._movies, 'Dizi': self._series, 'Oyun': self._games}.get(category)
-        return service.fetch_personal(seeds) if service else []
+        service = self._service(category)
+        return service.fetch_personal(seeds, seed_cache=seed_cache) if service else []
+
+    def get_seed_similar(self, category, seed_title, seed_cache=None) -> list:
+        """Tek bir tohum başlığına benzer öneriler (vitrin şeridi için)."""
+        if not seed_title:
+            return []
+        service = self._service(category)
+        return service.fetch_seed_similar(seed_title, seed_cache=seed_cache) if service else []
 
     def search(self, category, query, page=1, show_adult=False) -> list:
         """Etkin kategoride başlığa göre arama."""
@@ -63,35 +70,53 @@ class ApiService:
         """+18 kapalıyken yetişkin işaretli öğeleri çıkarır."""
         return list(items) if show_adult else [it for it in items if not it.get('adult')]
 
-    def get_random_recommendation(self, category=None, show_adult=False):
+    def get_random_recommendation(
+        self,
+        category=None,
+        show_adult=False,
+        period=None,
+        genres=None,
+        is_turkish=False,
+        filters=None,
+        exclude_ids=None,
+        exclude_titles=None,
+    ):
         if not category:
             category = random.choice(['Film', 'Dizi', 'Oyun', 'Kitap'])
 
-        period = random.choice(['all_time_best', 'must_see', 'cult_classics', 'hidden_gems'])
+        chosen_period = period if period and period != 'for_you' else random.choice(
+            ['all_time_best', 'must_see', 'cult_classics', 'hidden_gems']
+        )
+        excluded_ids = {str(x) for x in (exclude_ids or ())}
+        excluded_titles = set(exclude_titles or ())
+
+        def _eligible(items):
+            from utils import norm_key
+
+            cleaned = self._clean(items, show_adult)
+            if excluded_ids:
+                cleaned = [it for it in cleaned if str(it.get('id')) not in excluded_ids]
+            if excluded_titles:
+                cleaned = [
+                    it for it in cleaned
+                    if norm_key(category, str(it.get('title') or it.get('name') or '')) not in excluded_titles
+                ]
+            return cleaned
 
         try:
-            flt = {"show_adult": show_adult}
-            page1 = self._clean(self.get_recommendations(category, period, None, 1, False, flt), show_adult)
-            if not page1:
-                logger.error(f"Random öneri bulunamadı: {category}/{period}")
+            flt = dict(filters or {})
+            flt['show_adult'] = show_adult
+            page = random.choice([1, 2])
+            candidates = _eligible(self.get_recommendations(category, chosen_period, genres, page, is_turkish, flt))
+            if not candidates and page != 1:
+                candidates = _eligible(self.get_recommendations(category, chosen_period, genres, 1, is_turkish, flt))
+            if not candidates:
+                logger.error(f"Random öneri bulunamadı: {category}/{chosen_period}")
                 return None
 
-            # Sabit ITEMS_PER_PAGE bağımlılığı kaldırıldı. Gerçek dönen öğe
-            # sayısına bakarak sayfa varlığını dinamik kontrol et: >= 10 ise
-            # (en kısıtlı servislerin bile tam sayfa boyutu) sayfa 2/3 dene.
-            pages = {1: page1}
-            if len(page1) >= 10:
-                p2 = self._clean(self.get_recommendations(category, period, None, 2, False, flt), show_adult)
-                if p2:
-                    pages[2] = p2
-                    p3 = self._clean(self.get_recommendations(category, period, None, 3, False, flt), show_adult)
-                    if p3:
-                        pages[3] = p3
-
-            page = random.choice(list(pages.keys()))
-            selected = random.choice(pages[page])
+            selected = dict(random.choice(candidates))
             selected['random_category'] = category
-            selected['random_period'] = period
+            selected['random_period'] = chosen_period
             return selected
         except Exception as e:
             logger.error(f"Random recommendation error: {e}")
