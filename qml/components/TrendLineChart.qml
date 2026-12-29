@@ -53,7 +53,7 @@ Item {
             var numGridLines = 4
             ctx.lineWidth = 1
             ctx.strokeStyle = Qt.rgba(Theme.borderSubtle.r, Theme.borderSubtle.g, Theme.borderSubtle.b, 0.85)
-            ctx.font = "10px Segoe UI"
+            ctx.font = '10px "Segoe UI"'
             ctx.fillStyle = Theme.textMuted
             ctx.textAlign = "right"
             ctx.textBaseline = "middle"
@@ -124,7 +124,7 @@ Item {
             // 5. Ay İsimleri (X-Eksen) & Veri Noktaları
             ctx.textAlign = "center"
             ctx.textBaseline = "top"
-            ctx.font = "11px Segoe UI"
+            ctx.font = '11px "Segoe UI"'
 
             for (var i = 0; i < points.length; i++) {
                 var pt = points[i]

@@ -39,7 +39,7 @@ ApplicationWindow {
         sequence: "Ctrl+N"
         onActivated: {
             sidebar.activeIndex = 0
-            viewStack.currentIndex = 0
+            mainWindow.activateTab(0)
             activityView.openAddModal()
         }
     }
@@ -74,11 +74,20 @@ ApplicationWindow {
         onActivated: sidebar.activeIndex = 5
     }
 
+    function activateTab(idx) {
+        viewStack.currentIndex = idx
+        if (idx === 1) statsLoader.active = true
+        else if (idx === 2) plansLoader.active = true
+        else if (idx === 3) discoverLoader.active = true
+        else if (idx === 4) compareLoader.active = true
+        else if (idx === 5) settingsLoader.active = true
+    }
+
     // Sol menüdeki seçim (tıklama, Ctrl+1..6, "Ayarları Aç" vb.) sayfa yığınını her zaman izler
     Connections {
         target: sidebar
         function onActiveIndexChanged() {
-            viewStack.currentIndex = sidebar.activeIndex
+            mainWindow.activateTab(sidebar.activeIndex)
         }
     }
 
@@ -93,7 +102,7 @@ ApplicationWindow {
             Layout.preferredWidth: sidebar.implicitWidth
             Layout.fillHeight: true
             onNavigate: function(index, route) {
-                viewStack.currentIndex = index
+                mainWindow.activateTab(index)
             }
         }
 
@@ -122,45 +131,35 @@ ApplicationWindow {
             // 1: İstatistikler & PDF
             Loader {
                 id: statsLoader
-                property bool wasShown: false
-                active: wasShown || viewStack.currentIndex === 1
-                onActiveChanged: if (active) wasShown = true
+                active: false
                 sourceComponent: StatsView {}
             }
 
             // 2: Hedefler & Planlar
             Loader {
                 id: plansLoader
-                property bool wasShown: false
-                active: wasShown || viewStack.currentIndex === 2
-                onActiveChanged: if (active) wasShown = true
+                active: false
                 sourceComponent: PlansView {}
             }
 
             // 3: Keşfet & Öneriler
             Loader {
                 id: discoverLoader
-                property bool wasShown: false
-                active: wasShown || viewStack.currentIndex === 3
-                onActiveChanged: if (active) wasShown = true
+                active: false
                 sourceComponent: DiscoverView {}
             }
 
             // 4: Dönem Karşılaştırma
             Loader {
                 id: compareLoader
-                property bool wasShown: false
-                active: wasShown || viewStack.currentIndex === 4
-                onActiveChanged: if (active) wasShown = true
+                active: false
                 sourceComponent: CompareView {}
             }
 
             // 5: Ayarlar & Tür Yönetimi
             Loader {
                 id: settingsLoader
-                property bool wasShown: false
-                active: wasShown || viewStack.currentIndex === 5
-                onActiveChanged: if (active) wasShown = true
+                active: false
                 sourceComponent: SettingsView {}
             }
         }
@@ -172,7 +171,7 @@ ApplicationWindow {
         function onConvertToActivity(planId, cat, title) {
             mainWindow.pendingConvertPlanId = planId
             sidebar.activeIndex = 0
-            viewStack.currentIndex = 0
+            mainWindow.activateTab(0)
             for (var i = 0; i < activityView.children.length; i++) {
                 if (activityView.children[i].openAdd !== undefined) {
                     activityView.children[i].openAdd(cat, title, 0)
@@ -187,12 +186,12 @@ ApplicationWindow {
         target: discoverLoader.item
         function onOpenSettingsRequested() {
             sidebar.activeIndex = 5
-            viewStack.currentIndex = 5
+            mainWindow.activateTab(5)
         }
         function onQuickAddActivity(cat, title, rating) {
             mainWindow.pendingConvertPlanId = 0
             sidebar.activeIndex = 0
-            viewStack.currentIndex = 0
+            mainWindow.activateTab(0)
             for (var i = 0; i < activityView.children.length; i++) {
                 if (activityView.children[i].openAdd !== undefined) {
                     activityView.children[i].openAdd(cat, title, rating)

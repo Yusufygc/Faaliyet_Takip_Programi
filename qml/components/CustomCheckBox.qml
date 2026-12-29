@@ -8,7 +8,6 @@ Item {
 
     property bool checked: false
     property string text: ""
-    property bool enabled: true
     signal toggled(bool isChecked)
 
     implicitWidth: checkRow.implicitWidth

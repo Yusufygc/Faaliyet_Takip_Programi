@@ -13,7 +13,6 @@ Rectangle {
     property int iconSize: 14
     property bool overlay: false          // true: poster üstünde, her temada koyu yarı saydam zemin + beyaz ikon
     property color accent: Theme.primary  // üzerine gelince vurgu rengi
-    property alias enabled: area.enabled
 
     signal clicked()
 

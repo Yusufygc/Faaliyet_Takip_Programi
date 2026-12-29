@@ -13,7 +13,6 @@ Rectangle {
     property bool busy: false
     property int fontSize: Theme.fontSm
     property bool fullWidth: false
-    property alias enabled: mouseArea.enabled
 
     signal clicked()
 
@@ -120,7 +119,7 @@ Rectangle {
         id: mouseArea
         anchors.fill: parent
         hoverEnabled: true
-        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+        cursorShape: root.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: {
             if (!root.busy) root.clicked()
         }

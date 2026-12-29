@@ -499,7 +499,7 @@ def test_load_more_emits_items_appended_without_resetting_in_default_sort(bridge
 
     api.results = [{"id": 1, "title": "Film 1", "rating": 7.0}, {"id": 2, "title": "Film 2", "rating": 9.0}]
     model.openCatalog("all_time_best")
-    wait_for(lambda: len(model.items) == 2 and not model.isLoading)
+    wait_for(lambda: len(model.items) == 2 and not model.isLoading and len(loaded_events) >= 1)
     loaded_before = len(loaded_events)
 
     api.results = [{"id": 2, "title": "Film 2", "rating": 9.0}, {"id": 3, "title": "Film 3", "rating": 8.0}]
