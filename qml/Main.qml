@@ -18,6 +18,7 @@ ApplicationWindow {
     title: appBridge.appName
 
     color: Theme.bgApp
+    property int pendingConvertPlanId: 0
 
     // Açılıştaki renk geçiş animasyonlarını engelle; ilk frame sonrası aç.
     Timer {
@@ -107,6 +108,7 @@ ApplicationWindow {
             ActivityListView {
                 id: activityView
                 function openAddModal() {
+                    mainWindow.pendingConvertPlanId = 0
                     // ActivityListView içindeki activityFormModal'ı aç
                     for (var i = 0; i < children.length; i++) {
                         if (children[i].openAdd !== undefined) {
@@ -164,6 +166,22 @@ ApplicationWindow {
         }
     }
 
+    // Listem (Sırada & Hedefler) sayfasından Faaliyete Aktar köprüsü
+    Connections {
+        target: plansLoader.item
+        function onConvertToActivity(planId, cat, title) {
+            mainWindow.pendingConvertPlanId = planId
+            sidebar.activeIndex = 0
+            viewStack.currentIndex = 0
+            for (var i = 0; i < activityView.children.length; i++) {
+                if (activityView.children[i].openAdd !== undefined) {
+                    activityView.children[i].openAdd(cat, title, 0)
+                    break
+                }
+            }
+        }
+    }
+
     // Keşfet sayfasından hızlı ekleme: formu önceden doldurarak aç
     Connections {
         target: discoverLoader.item
@@ -172,6 +190,7 @@ ApplicationWindow {
             viewStack.currentIndex = 5
         }
         function onQuickAddActivity(cat, title, rating) {
+            mainWindow.pendingConvertPlanId = 0
             sidebar.activeIndex = 0
             viewStack.currentIndex = 0
             for (var i = 0; i < activityView.children.length; i++) {
@@ -209,12 +228,18 @@ ApplicationWindow {
             globalToast.show(success ? "success" : "error", success ? "Başarılı" : "Hata", msg)
             if (success) {
                 statsBridge.loadStats(statsBridge.datePrefix, statsBridge.isYearOnly, statsBridge.isAllTime)
+                planBridge.loadYearlyGoals()
+                if (mainWindow.pendingConvertPlanId > 0) {
+                    planBridge.updateStatus(mainWindow.pendingConvertPlanId, "completed")
+                    mainWindow.pendingConvertPlanId = 0
+                }
             }
         }
         function onActivityDeleted(success, msg) {
             globalToast.show(success ? "success" : "error", success ? "Silindi" : "Hata", msg)
             if (success) {
                 statsBridge.loadStats(statsBridge.datePrefix, statsBridge.isYearOnly, statsBridge.isAllTime)
+                planBridge.loadYearlyGoals()
             }
         }
         function onErrorOccurred(err) {

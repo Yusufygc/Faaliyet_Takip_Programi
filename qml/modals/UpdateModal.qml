@@ -32,8 +32,8 @@ Rectangle {
         height: implicitHeight
         anchors.centerIn: parent
         radius: Theme.radiusLg
-        color: Theme.bgSidebar
-        border.color: root.st === "error" ? Theme.warning : Theme.primary
+        color: Theme.bgCard
+        border.color: Theme.borderLight
         border.width: 1
         scale: root.opacity
 

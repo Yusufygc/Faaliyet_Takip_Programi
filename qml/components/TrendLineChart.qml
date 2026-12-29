@@ -32,10 +32,10 @@ Item {
             ctx.reset()
             ctx.clearRect(0, 0, width, height)
 
-            var padLeft = 40
-            var padRight = 30
-            var padTop = 25
-            var padBottom = 40
+            var padLeft = 36
+            var padRight = 24
+            var padTop = 22
+            var padBottom = 38
             var chartW = width - padLeft - padRight
             var chartH = height - padTop - padBottom
 
@@ -46,15 +46,14 @@ Item {
             for (var i = 0; i < root.dataModel.length; i++) {
                 if (root.dataModel[i].count > maxVal) maxVal = root.dataModel[i].count
             }
-            // Yuvarla (en az 4 grid çizgisi)
             var gridMax = Math.ceil(maxVal * 1.25)
             if (gridMax < 4) gridMax = 4
 
             // 1. Yatay Izgara Çizgileri & Y-Eksen Etiketleri
             var numGridLines = 4
             ctx.lineWidth = 1
-            ctx.strokeStyle = Theme.borderSubtle
-            ctx.font = "10px " + Theme.fontFamily
+            ctx.strokeStyle = Qt.rgba(Theme.borderSubtle.r, Theme.borderSubtle.g, Theme.borderSubtle.b, 0.85)
+            ctx.font = "10px Segoe UI"
             ctx.fillStyle = Theme.textMuted
             ctx.textAlign = "right"
             ctx.textBaseline = "middle"
@@ -73,7 +72,7 @@ Item {
 
             // 2. Nokta Koordinatlarını Hesapla
             var points = []
-            var stepX = chartW / (root.dataModel.length - 1)
+            var stepX = chartW / Math.max(1, root.dataModel.length - 1)
 
             for (var i = 0; i < root.dataModel.length; i++) {
                 var item = root.dataModel[i]
@@ -82,11 +81,11 @@ Item {
                 points.push({ x: px, y: py, item: item, index: i })
             }
 
-            // 3. Alan Gradyan Dolgusu (Area Gradient)
+            // 3. Alan Gradyan Dolgusu
             if (points.length > 0) {
                 var grad = ctx.createLinearGradient(0, padTop, 0, padTop + chartH)
-                grad.addColorStop(0.0, Qt.rgba(root.lineColor.r, root.lineColor.g, root.lineColor.b, 0.40))
-                grad.addColorStop(1.0, Qt.rgba(root.lineColor.r, root.lineColor.g, root.lineColor.b, 0.02))
+                grad.addColorStop(0.0, Qt.rgba(root.lineColor.r, root.lineColor.g, root.lineColor.b, 0.28))
+                grad.addColorStop(1.0, Qt.rgba(root.lineColor.r, root.lineColor.g, root.lineColor.b, 0.0))
 
                 ctx.beginPath()
                 ctx.moveTo(points[0].x, padTop + chartH)
@@ -105,7 +104,7 @@ Item {
                 ctx.fill()
             }
 
-            // 4. Çizgi Çizimi (Smooth Line Curve)
+            // 4. Çizgi Çizimi
             if (points.length > 0) {
                 ctx.beginPath()
                 ctx.moveTo(points[0].x, points[0].y)
@@ -118,38 +117,35 @@ Item {
                 }
 
                 ctx.strokeStyle = root.lineColor
-                ctx.lineWidth = 3
+                ctx.lineWidth = 2.5
                 ctx.stroke()
             }
 
             // 5. Ay İsimleri (X-Eksen) & Veri Noktaları
             ctx.textAlign = "center"
             ctx.textBaseline = "top"
-            ctx.font = "11px " + Theme.fontFamily
+            ctx.font = "11px Segoe UI"
 
             for (var i = 0; i < points.length; i++) {
                 var pt = points[i]
                 var isHovered = (root.hoveredMonthIndex === i)
 
-                // Ay Etiketi
-                ctx.fillStyle = isHovered ? Theme.primaryLight : Theme.textSecondary
+                ctx.fillStyle = isHovered ? Theme.textPrimary : Theme.textMuted
                 ctx.fillText(pt.item.monthName || String(i + 1), pt.x, padTop + chartH + 10)
 
-                // Dış Halka (Hover ise parlama)
                 if (isHovered) {
                     ctx.beginPath()
                     ctx.arc(pt.x, pt.y, 8, 0, 2 * Math.PI)
-                    ctx.fillStyle = Qt.rgba(root.lineColor.r, root.lineColor.g, root.lineColor.b, 0.35)
+                    ctx.fillStyle = Qt.rgba(root.lineColor.r, root.lineColor.g, root.lineColor.b, 0.28)
                     ctx.fill()
                 }
 
-                // Veri Noktası Dairesi
                 ctx.beginPath()
-                ctx.arc(pt.x, pt.y, isHovered ? 5 : 3.5, 0, 2 * Math.PI)
+                ctx.arc(pt.x, pt.y, isHovered ? 4.5 : 3, 0, 2 * Math.PI)
                 ctx.fillStyle = isHovered ? "#FFFFFF" : root.lineColor
                 ctx.fill()
                 ctx.strokeStyle = root.lineColor
-                ctx.lineWidth = 2
+                ctx.lineWidth = 1.8
                 ctx.stroke()
             }
         }
@@ -159,11 +155,11 @@ Item {
     Rectangle {
         id: tooltipBox
         visible: root.hoveredMonthIndex >= 0 && root.hoveredMonthIndex < root.dataModel.length
-        width: 100
-        height: 38
+        width: 104
+        height: 40
         radius: Theme.radiusSm
-        color: Qt.rgba(15, 23, 42, 0.92)
-        border.color: root.lineColor
+        color: Theme.bgCardElevated
+        border.color: Theme.borderLight
         border.width: 1
         z: 10
 
@@ -186,28 +182,27 @@ Item {
                       ? root.dataModel[root.hoveredMonthIndex].count + " Aktivite"
                       : ""
                 font.pixelSize: Theme.fontXs
-                font.bold: true
+                font.weight: Font.DemiBold
                 font.family: Theme.fontFamily
-                color: root.lineColor
+                color: Theme.textPrimary
                 anchors.horizontalCenter: parent.horizontalCenter
             }
         }
     }
 
-    // Mouse Etkileşim Alanı
     MouseArea {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: root.hoveredMonthIndex >= 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
 
         onPositionChanged: function(mouse) {
-            var padLeft = 40
-            var padRight = 30
+            var padLeft = 36
+            var padRight = 24
             var chartW = width - padLeft - padRight
 
             if (!root.dataModel || root.dataModel.length === 0) return
 
-            var stepX = chartW / (root.dataModel.length - 1)
+            var stepX = chartW / Math.max(1, root.dataModel.length - 1)
             var relX = mouse.x - padLeft
             var idx = Math.round(relX / stepX)
 

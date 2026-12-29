@@ -108,7 +108,7 @@ Rectangle {
         implicitHeight: formCol.implicitHeight + 48
         anchors.centerIn: parent
         radius: Theme.radiusLg
-        color: Theme.bgSidebar
+        color: Theme.bgCard
         border.color: Theme.borderLight
         border.width: 1
         scale: root.opacity
@@ -130,9 +130,9 @@ Rectangle {
                     spacing: 4
 
                     Text {
-                        text: root.isEdit ? "FAALİYETİ DÜZENLE" : "YENİ FAALİYET EKLE"
+                        text: root.isEdit ? "Faaliyeti Düzenle" : "Yeni Faaliyet Ekle"
                         font.pixelSize: Theme.fontLg
-                        font.bold: true
+                        font.weight: Font.DemiBold
                         font.family: Theme.fontFamily
                         color: Theme.textPrimary
                     }
@@ -264,7 +264,7 @@ Rectangle {
                     id: nameField
                     width: parent.width
                     placeholderText: "Örn: Inception, Breaking Bad, Suç ve Ceza..."
-                    iconText: "🎬"
+                    icon: Icons.film
 
                     onTextEdited: function(txt) {
                         if (txt.length >= 2) {
@@ -289,8 +289,8 @@ Rectangle {
                     visible: false
                     width: parent.width
                     height: Math.min(suggestionList.contentHeight + 8, 140)
-                    color: Theme.bgCard
-                    border.color: Theme.primary
+                    color: Theme.bgCardElevated
+                    border.color: Theme.borderLight
                     border.width: 1
                     radius: Theme.radiusMd
                     z: 99

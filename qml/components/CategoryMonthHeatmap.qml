@@ -12,10 +12,10 @@ Item {
     readonly property var categoryRows: (dataModel && dataModel.length === 12 && dataModel[0].categories) ? dataModel[0].categories : []
     readonly property int rowCount: categoryRows.length
 
-    readonly property int labelWidth: 96
-    readonly property int rowHeight: 30
+    readonly property int labelWidth: 104
+    readonly property int rowHeight: 28
     readonly property int rowSpacing: 6
-    readonly property int cellSpacing: 4
+    readonly property int cellSpacing: 5
     readonly property real cellWidth: Math.max(24, (width - labelWidth - cellSpacing * 11) / 12)
 
     implicitWidth: 400
@@ -81,16 +81,29 @@ Item {
                     property color rowColor: modelData.color
                     property string rowType: modelData.type
 
-                    Text {
+                    Row {
                         width: root.labelWidth
                         height: root.rowHeight
-                        text: catRow.rowType
-                        elide: Text.ElideRight
-                        font.pixelSize: Theme.fontXs
-                        font.bold: true
-                        font.family: Theme.fontFamily
-                        color: catRow.rowColor
-                        verticalAlignment: Text.AlignVCenter
+                        spacing: 7
+
+                        Rectangle {
+                            width: 7
+                            height: 7
+                            radius: 3.5
+                            color: catRow.rowColor
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Text {
+                            width: root.labelWidth - 18
+                            text: catRow.rowType
+                            elide: Text.ElideRight
+                            font.pixelSize: Theme.fontXs + 1
+                            font.weight: Font.Medium
+                            font.family: Theme.fontFamily
+                            color: Theme.textSecondary
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
                     }
 
                     Repeater {
@@ -100,8 +113,10 @@ Item {
                             id: cell
                             width: root.cellWidth
                             height: root.rowHeight
-                            radius: 4
-                            border.color: Theme.borderSubtle
+                            radius: 5
+                            border.color: cell.cnt > 0
+                                ? Qt.rgba(catRow.rowColor.r, catRow.rowColor.g, catRow.rowColor.b, 0.35)
+                                : Qt.rgba(Theme.borderSubtle.r, Theme.borderSubtle.g, Theme.borderSubtle.b, 0.7)
                             border.width: 1
 
                             property int monthIdx: index
@@ -109,7 +124,7 @@ Item {
                             property real intensity: cnt > 0 ? Math.min(1, cnt / root.rowMax(catRow.catIndex)) : 0
 
                             color: cnt > 0
-                                ? Qt.rgba(catRow.rowColor.r, catRow.rowColor.g, catRow.rowColor.b, 0.15 + 0.75 * intensity)
+                                ? Qt.rgba(catRow.rowColor.r, catRow.rowColor.g, catRow.rowColor.b, 0.16 + 0.68 * intensity)
                                 : Theme.bgInput
 
                             Text {
@@ -117,9 +132,9 @@ Item {
                                 visible: cell.cnt > 0
                                 text: cell.cnt
                                 font.pixelSize: Theme.fontXs - 1
-                                font.bold: true
+                                font.weight: Font.DemiBold
                                 font.family: Theme.fontFamily
-                                color: cell.intensity > 0.55 ? "#FFFFFF" : Theme.textPrimary
+                                color: cell.intensity > 0.5 ? "#FFFFFF" : Theme.textPrimary
                             }
 
                             MouseArea {

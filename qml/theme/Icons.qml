@@ -70,4 +70,10 @@ QtObject {
     // \u2014 Tema \u2014
     readonly property string sun: "\uf185"             // sun
     readonly property string moon: "\uf186"            // moon
+    readonly property string inbox: "\uf01c"           // inbox
+    readonly property string circle_info: "\uf05a"     // circle-info
+    readonly property string file_lines: "\uf15c"      // file-lines
+    readonly property string hourglass: "\uf254"       // hourglass-half
+    readonly property string circle_play: "\uf144"     // circle-play
+    readonly property string swap: "\uf362"            // arrow-right-arrow-left
 }

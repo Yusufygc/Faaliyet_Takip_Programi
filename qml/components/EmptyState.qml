@@ -5,8 +5,8 @@ import "../theme"
 Item {
     id: root
 
-    property string icon: ""
-    property string iconText: "📭"
+    property string icon: Icons.inbox
+    property string iconText: ""
     property string title: "Kayıt Bulunamadı"
     property string description: "Filtreleme kriterlerinize uygun sonuç yok veya henüz veri eklenmedi."
     property string actionText: ""
@@ -21,25 +21,27 @@ Item {
         spacing: 12
         width: Math.min(parent.width - 40, 360)
 
-        Icon {
-            name: root.icon
-            size: 44
-            color: Theme.textMuted
-            visible: root.icon !== ""
+        Rectangle {
+            width: 52
+            height: 52
+            radius: Theme.radiusLg
+            color: Theme.bgCard
+            border.color: Theme.borderSubtle
+            border.width: 1
             anchors.horizontalCenter: parent.horizontalCenter
-        }
 
-        Text {
-            text: root.iconText
-            font.pixelSize: 44
-            visible: root.icon === "" && root.iconText !== ""
-            anchors.horizontalCenter: parent.horizontalCenter
+            Icon {
+                name: root.icon !== "" ? root.icon : Icons.inbox
+                size: 20
+                color: Theme.textMuted
+                anchors.centerIn: parent
+            }
         }
 
         Text {
             text: root.title
             font.pixelSize: Theme.fontLg
-            font.bold: true
+            font.weight: Font.DemiBold
             font.family: Theme.fontFamily
             color: Theme.textPrimary
             anchors.horizontalCenter: parent.horizontalCenter

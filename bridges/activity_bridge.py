@@ -13,22 +13,22 @@ from logger_setup import logger
 
 
 def get_type_color(activity_type: str) -> str:
-    """Aktivite türüne göre modern UI tema rengi döndürür."""
+    """Aktivite türüne göre rafine Linear tema rengi döndürür."""
     t = activity_type.lower() if activity_type else ""
     if "film" in t:
-        return "#3B82F6"  # Mavi
+        return "#6378E8"  # İndigo Mavi
     elif "dizi" in t:
-        return "#8B5CF6"  # Mor
+        return "#9B7BEA"  # Yumuşak Mor
     elif "oyun" in t:
-        return "#10B981"  # Zümrüt Yeşili
+        return "#34B383"  # Sakin Zümrüt
     elif "kitap" in t:
-        return "#F59E0B"  # Amber
+        return "#D69E4E"  # Sıcak Amber
     elif "kurs" in t or "eğitim" in t:
-        return "#EC4899"  # Pembe
+        return "#D46B96"  # Mat Gül
     elif "şehir" in t or "gezi" in t:
-        return "#06B6D4"  # Turkuaz
+        return "#45A8C7"  # Buzul Cyan
     else:
-        return "#64748B"  # Nötr Gri-Mavi
+        return "#71788C"  # Nötr Slate
 
 
 class ActivityListModel(QAbstractListModel):

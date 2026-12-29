@@ -37,8 +37,8 @@ Rectangle {
         implicitHeight: modalContent.implicitHeight + 48
         anchors.centerIn: parent
         radius: Theme.radiusLg
-        color: Theme.bgSidebar
-        border.color: Theme.accent
+        color: Theme.bgCard
+        border.color: Theme.borderLight
         border.width: 1
         scale: root.opacity
 
@@ -62,15 +62,15 @@ Rectangle {
                         spacing: 8
                         Icon {
                             name: Icons.random
-                            size: 16
-                            color: Theme.accent
+                            size: 14
+                            color: Theme.textSecondary
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
                         Text {
-                            text: "GÜNÜN RASTGELE ÖNERİSİ"
+                            text: "Günün Rastgele Önerisi"
                             font.pixelSize: Theme.fontLg
-                            font.bold: true
+                            font.weight: Font.DemiBold
                             font.family: Theme.fontFamily
                             color: Theme.textPrimary
                             anchors.verticalCenter: parent.verticalCenter

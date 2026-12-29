@@ -33,11 +33,10 @@ Item {
             ctx.clearRect(0, 0, width, height)
 
             if (!root.dataModel || root.dataModel.length === 0 || root.totalCount <= 0) {
-                // Boş durum halkası
                 ctx.beginPath()
                 ctx.arc(width / 2, height / 2, Math.min(width, height) / 2 - 20, 0, 2 * Math.PI)
                 ctx.strokeStyle = Theme.borderSubtle
-                ctx.lineWidth = 28
+                ctx.lineWidth = 22
                 ctx.stroke()
                 return
             }
@@ -45,21 +44,21 @@ Item {
             var centerX = width / 2
             var centerY = height / 2
             var outerRadius = Math.min(width, height) / 2 - 16
-            var innerRadius = outerRadius - 32
+            var innerRadius = outerRadius - 22
             var currentAngle = -0.5 * Math.PI
 
             for (var i = 0; i < root.dataModel.length; i++) {
                 var item = root.dataModel[i]
                 var sliceAngle = (item.count / root.totalCount) * (2 * Math.PI)
                 var isHovered = (root.hoveredIndex === i)
-                var rOuter = isHovered ? outerRadius + 6 : outerRadius
+                var rOuter = isHovered ? outerRadius + 5 : outerRadius
 
                 ctx.beginPath()
                 ctx.arc(centerX, centerY, rOuter, currentAngle, currentAngle + sliceAngle, false)
                 ctx.arc(centerX, centerY, innerRadius, currentAngle + sliceAngle, currentAngle, true)
                 ctx.closePath()
 
-                ctx.fillStyle = item.color || "#3B82F6"
+                ctx.fillStyle = item.color || Theme.primary
                 ctx.fill()
 
                 ctx.strokeStyle = Theme.bgCard
@@ -80,11 +79,11 @@ Item {
             text: root.hoveredIndex >= 0 && root.hoveredIndex < root.dataModel.length
                   ? root.dataModel[root.hoveredIndex].count + " Adet"
                   : String(root.totalCount)
-            font.pixelSize: Theme.fontXl + 2
-            font.bold: true
+            font.pixelSize: Theme.fontXl + 4
+            font.weight: Font.DemiBold
             font.family: Theme.fontFamily
             color: root.hoveredIndex >= 0 && root.hoveredIndex < root.dataModel.length
-                   ? root.dataModel[root.hoveredIndex].color
+                   ? Theme.readableOn(root.dataModel[root.hoveredIndex].color)
                    : Theme.textPrimary
             anchors.horizontalCenter: parent.horizontalCenter
         }
@@ -94,9 +93,9 @@ Item {
                   ? root.dataModel[root.hoveredIndex].type + " (%" + root.dataModel[root.hoveredIndex].percent + ")"
                   : "Toplam Aktivite"
             font.pixelSize: Theme.fontXs
-            font.bold: true
+            font.weight: Font.Medium
             font.family: Theme.fontFamily
-            color: Theme.textSecondary
+            color: Theme.textMuted
             anchors.horizontalCenter: parent.horizontalCenter
         }
     }
@@ -112,11 +111,10 @@ Item {
             var dy = mouse.y - (height / 2)
             var dist = Math.sqrt(dx * dx + dy * dy)
             var outerRadius = Math.min(width, height) / 2 - 10
-            var innerRadius = outerRadius - 40
+            var innerRadius = outerRadius - 34
 
             if (dist >= innerRadius && dist <= outerRadius && root.totalCount > 0) {
                 var angle = Math.atan2(dy, dx)
-                // Normalize angle to start at top (-PI/2)
                 var normAngle = angle + (0.5 * Math.PI)
                 if (normAngle < 0) normAngle += 2 * Math.PI
 

@@ -7,22 +7,22 @@ Item {
 
     property bool isCollapsed: false
 
-    implicitWidth: isCollapsed ? 36 : 52
-    implicitHeight: isCollapsed ? 36 : 28
+    implicitWidth: isCollapsed ? 34 : 64
+    implicitHeight: isCollapsed ? 34 : 30
 
-    // --- Daraltılmış Mod: İkon Buton (hamburger buton deseniyle aynı) ---
+    // --- Daraltılmış Mod: Tek İkon Buton ---
     Rectangle {
         visible: root.isCollapsed
         anchors.fill: parent
         radius: Theme.radiusMd
         color: collapsedHover.containsMouse ? Theme.bgCardElevated : "transparent"
-        border.color: collapsedHover.containsMouse ? Theme.borderLight : "transparent"
+        border.color: collapsedHover.containsMouse ? Theme.borderSubtle : "transparent"
         border.width: 1
 
         Icon {
             name: Theme.isDark ? Icons.moon : Icons.sun
-            size: 15
-            color: collapsedHover.containsMouse ? Theme.primaryLight : Theme.textSecondary
+            size: 14
+            color: collapsedHover.containsMouse ? Theme.textPrimary : Theme.textMuted
             anchors.centerIn: parent
         }
 
@@ -35,34 +35,58 @@ Item {
         }
     }
 
-    // --- Genişletilmiş Mod: Pill Switch ---
+    // --- Genişletilmiş Mod: Linear-Stil Kompakt Segmented İkon Anahtarı ---
     Rectangle {
         id: track
         visible: !root.isCollapsed
         anchors.fill: parent
-        radius: height / 2
+        radius: Theme.radiusMd
         color: Theme.bgInput
         border.color: Theme.borderSubtle
         border.width: 1
 
         Rectangle {
             id: thumb
-            width: parent.height - 4
-            height: parent.height - 4
-            radius: height / 2
+            width: (parent.width - 6) / 2
+            height: parent.height - 6
+            radius: Theme.radiusSm
             anchors.verticalCenter: parent.verticalCenter
-            x: Theme.isDark ? parent.width - width - 2 : 2
-            color: Theme.primary
+            x: Theme.isDark ? parent.width - width - 3 : 3
+            color: Theme.bgCardElevated
+            border.color: Theme.borderLight
+            border.width: 1
 
             Behavior on x {
                 NumberAnimation { duration: Theme.animNormal; easing.type: Easing.InOutQuad }
             }
+        }
 
-            Icon {
-                name: Theme.isDark ? Icons.moon : Icons.sun
-                size: 11
-                color: "#FFFFFF"
-                anchors.centerIn: parent
+        Row {
+            anchors.fill: parent
+            anchors.margins: 3
+
+            Item {
+                width: (parent.width) / 2
+                height: parent.height
+
+                Icon {
+                    name: Icons.sun
+                    size: 12
+                    color: !Theme.isDark ? Theme.textPrimary : Theme.textMuted
+                    anchors.centerIn: parent
+                }
+            }
+
+            Item {
+                width: (parent.width) / 2
+                height: parent.height
+
+                Icon {
+                    name: Icons.moon
+                    size: 12
+                    color: Theme.isDark ? Theme.primaryLight : Theme.textMuted
+                    anchors.centerIn: parent
+                }
             }
         }
 

@@ -11,11 +11,11 @@ Rectangle {
     property bool filled: false
     property color dotColor: "transparent"
 
-    implicitWidth: contentRow.implicitWidth + 16
-    implicitHeight: textItem.implicitHeight + 8
+    implicitWidth: contentRow.implicitWidth + 14
+    implicitHeight: textItem.implicitHeight + 6
     radius: Theme.radiusSm
-    color: filled ? badgeColor : Qt.rgba(badgeColor.r, badgeColor.g, badgeColor.b, 0.15)
-    border.color: filled ? "transparent" : Qt.rgba(badgeColor.r, badgeColor.g, badgeColor.b, 0.4)
+    color: filled ? badgeColor : Qt.rgba(badgeColor.r, badgeColor.g, badgeColor.b, 0.12)
+    border.color: filled ? "transparent" : Qt.rgba(badgeColor.r, badgeColor.g, badgeColor.b, 0.24)
     border.width: filled ? 0 : 1
 
     Row {
@@ -36,7 +36,7 @@ Rectangle {
             id: textItem
             text: root.text
             font.pixelSize: root.fontSize
-            font.bold: true
+            font.weight: Font.DemiBold
             font.family: Theme.fontFamily
             color: root.filled ? Theme.textOnFilled(root.badgeColor) : Theme.readableOn(root.badgeColor)
             anchors.verticalCenter: parent.verticalCenter

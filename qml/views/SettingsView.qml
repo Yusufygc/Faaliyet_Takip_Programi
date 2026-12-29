@@ -22,7 +22,7 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             topPadding: 28
             bottomPadding: 36
-            spacing: 24
+            spacing: 20
 
             // --- 1. Başlık ---
             Column {
@@ -31,20 +31,20 @@ Rectangle {
                 Text {
                     text: "Uygulama Ayarları"
                     font.pixelSize: Theme.fontTitle
-                    font.bold: true
+                    font.weight: Font.DemiBold
                     font.family: Theme.fontFamily
                     color: Theme.textPrimary
                 }
 
                 Text {
-                    text: "Özel faaliyet kategorilerinizi ve harici API anahtarlarınızı yönetin"
+                    text: "Özel faaliyet kategorilerinizi, API anahtarlarınızı ve uygulama tercihlerinizi yönetin"
                     font.pixelSize: Theme.fontSm
                     font.family: Theme.fontFamily
                     color: Theme.textSecondary
                 }
             }
 
-            // --- 2. BÖLÜM: Özel Faaliyet Türleri + API Anahtarları (yan yana) ---
+            // --- 2. Üst Satır: Tür Yönetimi + API Anahtarları (yan yana) ---
             Row {
                 width: parent.width
                 spacing: 20
@@ -52,7 +52,7 @@ Rectangle {
                 // Faaliyet Türleri Yönetimi
                 Rectangle {
                     width: (parent.width - 20) / 2
-                    height: Math.max(typesCol.implicitHeight, apiCol.implicitHeight) + 32
+                    height: Math.max(typesCol.implicitHeight, apiCol.implicitHeight) + 36
                     radius: Theme.radiusLg
                     color: Theme.bgCard
                     border.color: Theme.borderSubtle
@@ -61,21 +61,21 @@ Rectangle {
                     Column {
                         id: typesCol
                         anchors.fill: parent
-                        anchors.margins: 16
+                        anchors.margins: 18
                         spacing: 12
 
                         Row {
                             spacing: 8
                             Icon {
                                 name: Icons.folder
-                                size: 16
-                                color: Theme.primary
+                                size: 14
+                                color: Theme.textSecondary
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Text {
                                 text: "Tür Yönetimi"
-                                font.pixelSize: Theme.fontMd
-                                font.bold: true
+                                font.pixelSize: Theme.fontMd + 1
+                                font.weight: Font.DemiBold
                                 font.family: Theme.fontFamily
                                 color: Theme.textPrimary
                                 anchors.verticalCenter: parent.verticalCenter
@@ -85,7 +85,7 @@ Rectangle {
                         Text {
                             width: parent.width
                             text: "Faaliyetlerinizi gruplamak için özel kategoriler ekleyebilirsiniz."
-                            font.pixelSize: Theme.fontXs
+                            font.pixelSize: Theme.fontXs + 1
                             font.family: Theme.fontFamily
                             color: Theme.textSecondary
                             wrapMode: Text.WordWrap
@@ -129,29 +129,51 @@ Rectangle {
                                 model: settingsBridge.typesList
 
                                 Rectangle {
-                                    height: 32
-                                    implicitWidth: typeBadgeRow.implicitWidth + 20
+                                    height: 30
+                                    implicitWidth: typeBadgeRow.implicitWidth + 16
                                     radius: Theme.radiusSm
                                     color: Theme.bgInput
-                                    border.color: Theme.borderLight
+                                    border.color: Theme.borderSubtle
                                     border.width: 1
 
                                     Row {
                                         id: typeBadgeRow
                                         anchors.centerIn: parent
-                                        spacing: 6
+                                        spacing: 8
 
-                                        Badge {
-                                            text: modelData
-                                            badgeColor: Theme.categoryColor(modelData)
+                                        Row {
+                                            spacing: 6
+                                            anchors.verticalCenter: parent.verticalCenter
+
+                                            Rectangle {
+                                                width: 6
+                                                height: 6
+                                                radius: 3
+                                                color: Theme.categoryColor(modelData)
+                                                anchors.verticalCenter: parent.verticalCenter
+                                            }
+
+                                            Text {
+                                                text: modelData
+                                                font.pixelSize: Theme.fontXs + 1
+                                                font.weight: Font.Medium
+                                                font.family: Theme.fontFamily
+                                                color: Theme.textPrimary
+                                                anchors.verticalCenter: parent.verticalCenter
+                                            }
                                         }
 
-                                        // Silme İkonu
-                                        Text {
-                                            text: "✕"
-                                            font.pixelSize: 11
-                                            color: delTypeHover.containsMouse ? Theme.dangerText : Theme.textMuted
+                                        Item {
+                                            width: 14
+                                            height: 14
                                             anchors.verticalCenter: parent.verticalCenter
+
+                                            Icon {
+                                                name: Icons.close
+                                                size: 9
+                                                color: delTypeHover.containsMouse ? Theme.dangerText : Theme.textMuted
+                                                anchors.centerIn: parent
+                                            }
 
                                             MouseArea {
                                                 id: delTypeHover
@@ -175,7 +197,7 @@ Rectangle {
                 // Harici API Anahtarları (Keyring)
                 Rectangle {
                     width: (parent.width - 20) / 2
-                    height: Math.max(typesCol.implicitHeight, apiCol.implicitHeight) + 32
+                    height: Math.max(typesCol.implicitHeight, apiCol.implicitHeight) + 36
                     radius: Theme.radiusLg
                     color: Theme.bgCard
                     border.color: Theme.borderSubtle
@@ -184,21 +206,21 @@ Rectangle {
                     Column {
                         id: apiCol
                         anchors.fill: parent
-                        anchors.margins: 16
+                        anchors.margins: 18
                         spacing: 14
 
                         Row {
                             spacing: 8
                             Icon {
                                 name: Icons.key
-                                size: 16
-                                color: Theme.warning
+                                size: 14
+                                color: Theme.textSecondary
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Text {
                                 text: "API Anahtarları"
-                                font.pixelSize: Theme.fontMd
-                                font.bold: true
+                                font.pixelSize: Theme.fontMd + 1
+                                font.weight: Font.DemiBold
                                 font.family: Theme.fontFamily
                                 color: Theme.textPrimary
                                 anchors.verticalCenter: parent.verticalCenter
@@ -208,7 +230,7 @@ Rectangle {
                         Text {
                             width: parent.width
                             text: "Anahtarlarınız işletim sistemi kasasında (Keyring) şifreli saklanır."
-                            font.pixelSize: Theme.fontXs
+                            font.pixelSize: Theme.fontXs + 1
                             font.family: Theme.fontFamily
                             color: Theme.textSecondary
                             wrapMode: Text.WordWrap
@@ -220,19 +242,20 @@ Rectangle {
                             spacing: 6
 
                             Row {
-                                spacing: 6
+                                spacing: 8
                                 Text {
                                     text: "TMDB — Film & Dizi"
                                     font.pixelSize: Theme.fontSm
-                                    font.bold: true
-                                    color: Theme.primaryLight
-                                }
-                                Icon {
-                                    visible: settingsBridge.hasTmdbKey
-                                    name: Icons.check
-                                    size: 13
-                                    color: Theme.success
+                                    font.weight: Font.Medium
+                                    font.family: Theme.fontFamily
+                                    color: Theme.textPrimary
                                     anchors.verticalCenter: parent.verticalCenter
+                                }
+                                Badge {
+                                    visible: settingsBridge.hasTmdbKey
+                                    text: "Kayıtlı"
+                                    badgeColor: Theme.success
+                                    dotColor: Theme.success
                                 }
                             }
 
@@ -244,7 +267,7 @@ Rectangle {
                                     id: tmdbInput
                                     width: parent.width - tmdbSaveBtn.implicitWidth - 8
                                     echoMode: TextInput.Password
-                                    placeholderText: settingsBridge.hasTmdbKey ? "•••••••• (Kayıtlı — değiştirmek için yeni anahtar girin)" : "TMDB API Key..."
+                                    placeholderText: settingsBridge.hasTmdbKey ? "•••••••• (Değiştirmek için yeni anahtar girin)" : "TMDB API Key..."
                                     icon: Icons.film
                                 }
 
@@ -269,19 +292,20 @@ Rectangle {
                             spacing: 6
 
                             Row {
-                                spacing: 6
+                                spacing: 8
                                 Text {
                                     text: "RAWG — Video Oyunları"
                                     font.pixelSize: Theme.fontSm
-                                    font.bold: true
-                                    color: Theme.successText
-                                }
-                                Icon {
-                                    visible: settingsBridge.hasRawgKey
-                                    name: Icons.check
-                                    size: 13
-                                    color: Theme.success
+                                    font.weight: Font.Medium
+                                    font.family: Theme.fontFamily
+                                    color: Theme.textPrimary
                                     anchors.verticalCenter: parent.verticalCenter
+                                }
+                                Badge {
+                                    visible: settingsBridge.hasRawgKey
+                                    text: "Kayıtlı"
+                                    badgeColor: Theme.success
+                                    dotColor: Theme.success
                                 }
                             }
 
@@ -293,7 +317,7 @@ Rectangle {
                                     id: rawgInput
                                     width: parent.width - rawgSaveBtn.implicitWidth - 8
                                     echoMode: TextInput.Password
-                                    placeholderText: settingsBridge.hasRawgKey ? "•••••••• (Kayıtlı — değiştirmek için yeni anahtar girin)" : "RAWG API Key..."
+                                    placeholderText: settingsBridge.hasRawgKey ? "•••••••• (Değiştirmek için yeni anahtar girin)" : "RAWG API Key..."
                                     icon: Icons.game
                                 }
 
@@ -315,120 +339,126 @@ Rectangle {
                 }
             }
 
-            // --- 3. BÖLÜM: Güncellemeler ---
-            Rectangle {
+            // --- 3. Alt Satır: Güncellemeler + Gizlenen Öneriler (dengeli 2 sütun) ---
+            Row {
                 width: parent.width
-                height: updateCol.implicitHeight + 32
-                radius: Theme.radiusLg
-                color: Theme.bgCard
-                border.color: Theme.borderSubtle
-                border.width: 1
+                spacing: 20
 
-                Column {
-                    id: updateCol
-                    anchors.fill: parent
-                    anchors.margins: 16
-                    spacing: 12
+                // Güncellemeler
+                Rectangle {
+                    width: (parent.width - 20) / 2
+                    height: Math.max(updateCol.implicitHeight, hiddenCol.implicitHeight) + 36
+                    radius: Theme.radiusLg
+                    color: Theme.bgCard
+                    border.color: Theme.borderSubtle
+                    border.width: 1
 
-                    Row {
-                        spacing: 8
-                        Icon {
-                            name: Icons.refresh
-                            size: 16
-                            color: Theme.primaryLight
-                            anchors.verticalCenter: parent.verticalCenter
+                    Column {
+                        id: updateCol
+                        anchors.fill: parent
+                        anchors.margins: 18
+                        spacing: 12
+
+                        Row {
+                            spacing: 8
+                            Icon {
+                                name: Icons.refresh
+                                size: 14
+                                color: Theme.textSecondary
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Text {
+                                text: "Güncellemeler"
+                                font.pixelSize: Theme.fontMd + 1
+                                font.weight: Font.DemiBold
+                                font.family: Theme.fontFamily
+                                color: Theme.textPrimary
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
                         }
+
                         Text {
-                            text: "Güncellemeler"
-                            font.pixelSize: Theme.fontMd
-                            font.bold: true
+                            width: parent.width
+                            text: updateBridge.statusLine
+                            font.pixelSize: Theme.fontSm
                             font.family: Theme.fontFamily
-                            color: Theme.textPrimary
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                    }
-
-                    Text {
-                        width: parent.width
-                        text: updateBridge.statusLine
-                        font.pixelSize: Theme.fontSm
-                        font.family: Theme.fontFamily
-                        color: Theme.textSecondary
-                        wrapMode: Text.WordWrap
-                    }
-
-                    Row {
-                        spacing: 20
-
-                        CustomButton {
-                            text: "Şimdi Denetle"
-                            icon: Icons.refresh
-                            variant: "primary"
-                            busy: updateBridge.busy
-                            enabled: !updateBridge.busy
-                            onClicked: updateBridge.checkNow()
+                            color: Theme.textSecondary
+                            wrapMode: Text.WordWrap
                         }
 
-                        CustomCheckBox {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "Açılışta yeni sürümü denetle"
-                            checked: updateBridge.checkOnStartup
-                            onToggled: function(isChecked) { updateBridge.setCheckOnStartup(isChecked) }
+                        Row {
+                            spacing: 16
+
+                            CustomButton {
+                                text: "Şimdi Denetle"
+                                icon: Icons.refresh
+                                variant: "secondary"
+                                busy: updateBridge.busy
+                                enabled: !updateBridge.busy
+                                onClicked: updateBridge.checkNow()
+                            }
+
+                            CustomCheckBox {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Açılışta yeni sürümü denetle"
+                                checked: updateBridge.checkOnStartup
+                                onToggled: function(isChecked) { updateBridge.setCheckOnStartup(isChecked) }
+                            }
                         }
                     }
                 }
-            }
 
-            // --- 4. BÖLÜM: Keşfet'te gizlenen öneriler ---
-            Rectangle {
-                width: parent.width
-                height: hiddenCol.implicitHeight + 32
-                radius: Theme.radiusLg
-                color: Theme.bgCard
-                border.color: Theme.borderSubtle
-                border.width: 1
+                // Keşfet'te gizlenen öneriler
+                Rectangle {
+                    width: (parent.width - 20) / 2
+                    height: Math.max(updateCol.implicitHeight, hiddenCol.implicitHeight) + 36
+                    radius: Theme.radiusLg
+                    color: Theme.bgCard
+                    border.color: Theme.borderSubtle
+                    border.width: 1
 
-                Column {
-                    id: hiddenCol
-                    anchors.fill: parent
-                    anchors.margins: 16
-                    spacing: 12
+                    Column {
+                        id: hiddenCol
+                        anchors.fill: parent
+                        anchors.margins: 18
+                        spacing: 12
 
-                    Row {
-                        spacing: 8
-                        Icon {
-                            name: Icons.eye_slash
-                            size: 16
-                            color: Theme.accentText
-                            anchors.verticalCenter: parent.verticalCenter
+                        Row {
+                            spacing: 8
+                            Icon {
+                                name: Icons.eye_slash
+                                size: 14
+                                color: Theme.textSecondary
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Text {
+                                text: "Gizlenen Öneriler"
+                                font.pixelSize: Theme.fontMd + 1
+                                font.weight: Font.DemiBold
+                                font.family: Theme.fontFamily
+                                color: Theme.textPrimary
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
                         }
+
                         Text {
-                            text: "Gizlenen Öneriler"
-                            font.pixelSize: Theme.fontMd
-                            font.bold: true
+                            width: parent.width
+                            text: discoverBridge.hiddenCount > 0
+                                ? ("Keşfet'te \"İlgilenmiyorum\" dediğin " + discoverBridge.hiddenCount + " içerik öneri listelerinde gösterilmiyor.")
+                                : "Keşfet'te \"İlgilenmiyorum\" dediğin içerik yok."
+                            font.pixelSize: Theme.fontSm
                             font.family: Theme.fontFamily
-                            color: Theme.textPrimary
-                            anchors.verticalCenter: parent.verticalCenter
+                            color: Theme.textSecondary
+                            wrapMode: Text.WordWrap
                         }
-                    }
 
-                    Text {
-                        width: parent.width
-                        text: discoverBridge.hiddenCount > 0
-                            ? ("Keşfet'te \"İlgilenmiyorum\" dediğin " + discoverBridge.hiddenCount + " içerik öneri listelerinde gösterilmiyor.")
-                            : "Keşfet'te \"İlgilenmiyorum\" dediğin içerik yok."
-                        font.pixelSize: Theme.fontSm
-                        font.family: Theme.fontFamily
-                        color: Theme.textSecondary
-                        wrapMode: Text.WordWrap
-                    }
-
-                    CustomButton {
-                        text: "Tümünü Yeniden Göster"
-                        icon: Icons.refresh
-                        variant: "secondary"
-                        enabled: discoverBridge.hiddenCount > 0
-                        onClicked: discoverBridge.clearHidden()
+                        CustomButton {
+                            text: "Tümünü Yeniden Göster"
+                            icon: Icons.refresh
+                            variant: "secondary"
+                            enabled: discoverBridge.hiddenCount > 0
+                            onClicked: discoverBridge.clearHidden()
+                        }
                     }
                 }
             }

@@ -39,8 +39,8 @@ Rectangle {
         implicitHeight: contentCol.implicitHeight + 48
         anchors.centerIn: parent
         radius: Theme.radiusLg
-        color: Theme.bgSidebar
-        border.color: root.isDanger ? Theme.danger : Theme.primary
+        color: Theme.bgCard
+        border.color: Theme.borderLight
         border.width: 1
         scale: root.opacity
 
@@ -56,15 +56,25 @@ Rectangle {
                 spacing: 12
                 width: parent.width
 
-                Text {
-                    text: root.isDanger ? "⚠️" : "ℹ️"
-                    font.pixelSize: 24
+                Rectangle {
+                    width: 34
+                    height: 34
+                    radius: Theme.radiusMd
+                    color: Qt.rgba((root.isDanger ? Theme.danger : Theme.primary).r, (root.isDanger ? Theme.danger : Theme.primary).g, (root.isDanger ? Theme.danger : Theme.primary).b, 0.14)
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    Icon {
+                        name: root.isDanger ? Icons.warning : Icons.circle_info
+                        size: 15
+                        color: root.isDanger ? Theme.dangerText : Theme.primaryLight
+                        anchors.centerIn: parent
+                    }
                 }
 
                 Text {
                     text: root.title
                     font.pixelSize: Theme.fontLg
-                    font.bold: true
+                    font.weight: Font.DemiBold
                     font.family: Theme.fontFamily
                     color: Theme.textPrimary
                     anchors.verticalCenter: parent.verticalCenter

@@ -39,7 +39,7 @@ Rectangle {
                 Text {
                     text: "Keşfet & Öneriler"
                     font.pixelSize: Theme.fontTitle
-                    font.bold: true
+                    font.weight: Font.DemiBold
                     font.family: Theme.fontFamily
                     color: Theme.textPrimary
                 }
@@ -56,7 +56,7 @@ Rectangle {
                 text: "Rastgele Öneri Al"
                 icon: Icons.random
                 variant: "primary"
-                fontSize: Theme.fontSm + 1
+                fontSize: Theme.fontSm
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 busy: discoverBridge.isLoading
@@ -68,13 +68,23 @@ Rectangle {
         Item {
             id: tabsArea
             width: parent.width
-            height: 42
+            height: 38
 
-          Row {
+          Rectangle {
             id: tabsRow
-            spacing: 10
+            height: 38
+            implicitWidth: segRow.implicitWidth + 6
+            radius: Theme.radiusMd
+            color: Theme.bgCard
+            border.color: Theme.borderSubtle
+            border.width: 1
 
-            Repeater {
+            Row {
+              id: segRow
+              anchors.centerIn: parent
+              spacing: 2
+
+              Repeater {
                 model: [
                     { "name": "Film",  "icon": Icons.film },
                     { "name": "Dizi",  "icon": Icons.tv },
@@ -83,32 +93,33 @@ Rectangle {
                 ]
 
                 Rectangle {
-                    height: 42
-                    implicitWidth: 125
-                    radius: Theme.radiusMd
-                    color: discoverBridge.activeCategory === modelData.name ? Theme.primary : (catMouse.containsMouse ? Theme.bgCardElevated : Theme.bgCard)
-                    border.color: discoverBridge.activeCategory === modelData.name ? "transparent" : Theme.borderSubtle
-                    border.width: 1
+                    height: 32
+                    implicitWidth: 108
+                    radius: Theme.radiusSm
+                    property bool isActive: discoverBridge.activeCategory === modelData.name
+                    color: isActive ? Theme.bgCardElevated : (catMouse.containsMouse ? Qt.rgba(Theme.bgCardElevated.r, Theme.bgCardElevated.g, Theme.bgCardElevated.b, 0.5) : "transparent")
+                    border.color: isActive ? Theme.borderLight : "transparent"
+                    border.width: isActive ? 1 : 0
 
                     Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                     Row {
                         anchors.centerIn: parent
-                        spacing: 8
+                        spacing: 7
 
                         Icon {
                             name: modelData.icon
-                            size: 15
-                            color: discoverBridge.activeCategory === modelData.name ? "#FFFFFF" : Theme.textSecondary
+                            size: 13
+                            color: parent.parent.isActive ? Theme.primaryLight : Theme.textMuted
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
                         Text {
                             text: modelData.name
-                            font.pixelSize: Theme.fontSm + 1
-                            font.bold: true
+                            font.pixelSize: Theme.fontSm
+                            font.weight: parent.parent.isActive ? Font.DemiBold : Font.Normal
                             font.family: Theme.fontFamily
-                            color: discoverBridge.activeCategory === modelData.name ? "#FFFFFF" : Theme.textSecondary
+                            color: parent.parent.isActive ? Theme.textPrimary : Theme.textSecondary
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
@@ -121,8 +132,9 @@ Rectangle {
                         onClicked: discoverBridge.setCategory(modelData.name)
                     }
                 }
+              }
             }
-        }
+          }
 
           CustomTextField {
               id: searchInput
@@ -141,11 +153,11 @@ Rectangle {
           }
         }
 
-        // --- 3. Filtre Çubuğu (Dönem, Tür, Türkçe/Platform, Sırala, En düşük puan) ---
+        // --- 3. Filtre Çubuğu (Daha kompakt, sakin tasarım) ---
         Rectangle {
             id: filterBar
             width: parent.width
-            height: filterFlow.implicitHeight + 16
+            height: filterFlow.implicitHeight + 12
             radius: Theme.radiusLg
             color: Theme.bgCard
             border.color: Theme.borderSubtle
@@ -156,9 +168,9 @@ Rectangle {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: 16
-                anchors.rightMargin: 16
-                spacing: 12
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                spacing: 10
                 // Arama sırasında dönem/tür/Türkçe filtreleri uygulanmaz
                 readonly property bool browsing: discoverBridge.searchQuery === ""
 
@@ -450,7 +462,7 @@ Rectangle {
                     anchors.centerIn: parent
                     radius: Theme.radiusLg
                     color: mediaMouse.containsMouse ? Theme.bgCardElevated : Theme.bgCard
-                    border.color: mediaMouse.containsMouse ? Theme.primary : Theme.borderSubtle
+                    border.color: mediaMouse.containsMouse ? Theme.borderLight : Theme.borderSubtle
                     border.width: 1
                     clip: true
 
@@ -460,32 +472,58 @@ Rectangle {
                         anchors.fill: parent
                         spacing: 0
 
-                        // 1. Afiş Görseli (240px Dikey Poster)
+                        // 1. Afiş Görseli (Dikey Poster)
                         Rectangle {
                             width: parent.width
                             height: Math.round(width * 1.5)
-                            color: Theme.bgInput
+                            color: "#0E0F14"
                             clip: true
 
-                            // Yükleniyor / Yoksa Gradyan
+                            // Linear Obsidian Mimari Fallback (özel kategoriler veya kapak yüklenmezse)
                             Rectangle {
                                 anchors.fill: parent
+                                visible: posterImg.status !== Image.Ready && discoverFallbackCover.status !== Image.Ready
                                 gradient: Gradient {
-                                    GradientStop { position: 0.0; color: Theme.categoryColor(modelData.category) }
-                                    GradientStop { position: 1.0; color: Qt.darker(Theme.categoryColor(modelData.category), 2.2) }
+                                    GradientStop { position: 0.0; color: "#171821" }
+                                    GradientStop { position: 1.0; color: "#0E0F14" }
                                 }
-                                opacity: posterImg.status === Image.Ready ? 0 : 0.65
-                                Behavior on opacity { NumberAnimation { duration: Theme.animNormal } }
                             }
 
-                            // Kategori İkonu (Resim yokken)
-                            Icon {
-                                name: modelData.category === "Film" ? Icons.film : (modelData.category === "Dizi" ? Icons.tv : (modelData.category === "Oyun" ? Icons.game : Icons.book))
-                                size: 40
-                                color: "#FFFFFF"
-                                opacity: 0.85
+                            Rectangle {
+                                anchors.fill: parent
+                                visible: posterImg.status !== Image.Ready && discoverFallbackCover.status !== Image.Ready
+                                gradient: Gradient {
+                                    GradientStop { position: 0.0; color: Qt.rgba(Theme.categoryColor(modelData.category).r, Theme.categoryColor(modelData.category).g, Theme.categoryColor(modelData.category).b, 0.16) }
+                                    GradientStop { position: 0.48; color: "transparent" }
+                                }
+                            }
+
+                            Rectangle {
+                                width: 58
+                                height: 58
+                                radius: 14
                                 anchors.centerIn: parent
-                                visible: posterImg.status !== Image.Ready
+                                visible: posterImg.status !== Image.Ready && discoverFallbackCover.status !== Image.Ready
+                                color: Qt.rgba(1, 1, 1, 0.03)
+                                border.color: Qt.rgba(Theme.categoryColor(modelData.category).r, Theme.categoryColor(modelData.category).g, Theme.categoryColor(modelData.category).b, 0.30)
+                                border.width: 1
+
+                                Icon {
+                                    name: Theme.categoryIcon(modelData.category)
+                                    size: 22
+                                    color: Qt.lighter(Theme.categoryColor(modelData.category), 1.25)
+                                    anchors.centerIn: parent
+                                }
+                            }
+
+                            Image {
+                                id: discoverFallbackCover
+                                anchors.fill: parent
+                                source: Theme.categoryCover(modelData.category)
+                                fillMode: Image.PreserveAspectCrop
+                                sourceSize.width: 430
+                                asynchronous: true
+                                visible: posterImg.status !== Image.Ready && String(source) !== ""
                             }
 
                             Image {
@@ -495,6 +533,17 @@ Rectangle {
                                 fillMode: Image.PreserveAspectCrop
                                 sourceSize.width: 430
                                 asynchronous: true
+                            }
+
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                height: 44
+                                gradient: Gradient {
+                                    GradientStop { position: 0.0; color: "transparent" }
+                                    GradientStop { position: 1.0; color: Qt.rgba(11 / 255, 11 / 255, 15 / 255, 0.45) }
+                                }
                             }
 
                             // Kategori Rozeti

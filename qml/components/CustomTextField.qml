@@ -21,22 +21,22 @@ Rectangle {
     signal textEdited(string newText)
 
     implicitWidth: 260
-    implicitHeight: 42
+    implicitHeight: 38
     radius: Theme.radiusMd
-    color: input.activeFocus ? Theme.bgInput : Theme.bgCard
-    border.color: input.activeFocus ? Theme.primary : Theme.borderSubtle
-    border.width: input.activeFocus ? 2 : 1
+    color: Theme.bgInput
+    border.color: input.activeFocus ? Theme.borderFocus : Theme.borderSubtle
+    border.width: 1
 
     Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
     Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
-    // 1. Sol İkon (Vektör Icon veya Emoji fallback)
+    // 1. Sol İkon
     Icon {
         id: leftIcon
         name: root.icon
         visible: root.icon !== ""
-        size: root.fontSize + 2
-        color: input.activeFocus ? Theme.primary : Theme.textMuted
+        size: root.fontSize
+        color: input.activeFocus ? Theme.primaryLight : Theme.textMuted
         anchors.left: parent.left
         anchors.leftMargin: 12
         anchors.verticalCenter: parent.verticalCenter
@@ -46,9 +46,9 @@ Rectangle {
         id: leftEmoji
         text: root.iconText
         visible: root.iconText !== "" && root.icon === ""
-        font.pixelSize: root.fontSize + 2
+        font.pixelSize: root.fontSize
         font.family: Theme.fontFamily
-        color: input.activeFocus ? Theme.primary : Theme.textMuted
+        color: input.activeFocus ? Theme.primaryLight : Theme.textMuted
         anchors.left: parent.left
         anchors.leftMargin: 12
         anchors.verticalCenter: parent.verticalCenter
@@ -63,7 +63,7 @@ Rectangle {
         color: clearMouse.containsMouse ? Theme.bgCardElevated : "transparent"
         visible: root.clearable && input.text.length > 0 && !root.readOnly
         anchors.right: parent.right
-        anchors.rightMargin: 10
+        anchors.rightMargin: 8
         anchors.verticalCenter: parent.verticalCenter
 
         Icon {
@@ -85,7 +85,7 @@ Rectangle {
         }
     }
 
-    // 3. Orta Metin Giriş Alanı (İkon ile Temizle butonu arasına pürüzsüz oturur)
+    // 3. Orta Metin Giriş Alanı
     TextField {
         id: input
         anchors.left: (leftIcon.visible || leftEmoji.visible) ? (leftIcon.visible ? leftIcon.right : leftEmoji.right) : parent.left

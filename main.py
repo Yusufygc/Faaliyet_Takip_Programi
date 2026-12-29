@@ -78,8 +78,10 @@ def main():
         app.setApplicationVersion(VERSION)
         app.setOrganizationName("MYY Yazilim")
 
-        # Uygulama İkonu
-        icon_path = get_resource_path(os.path.join("icons", "icon.ico"))
+        # Uygulama İkonu (çalışma zamanı pencere/görev çubuğu ikonu; icons/icon.ico kararlı exe özetini korur)
+        icon_path = get_resource_path(os.path.join("assets", "icons", "app_logo.png"))
+        if not os.path.exists(icon_path):
+            icon_path = get_resource_path(os.path.join("icons", "icon.ico"))
         if not os.path.exists(icon_path):
             icon_path = get_resource_path(os.path.join("icons", "icon.png"))
         if os.path.exists(icon_path):

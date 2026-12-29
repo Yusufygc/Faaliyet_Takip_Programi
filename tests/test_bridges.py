@@ -117,6 +117,74 @@ class TestBridges(unittest.TestCase):
         plan_bridge.deletePlan(plan_id)
         plan_bridge.deleteFolder(folder_id)
 
+    def test_plan_bridge_yearly_goals_and_parse(self):
+        act_bridge = ActivityBridge()
+        plan_bridge = PlanBridge()
+
+        act_bridge.addActivity("Kitap", "Hedef Test Kitabı", "2026-05-10", "", 9.0)
+        with get_db() as conn:
+            aid = conn.execute("SELECT id FROM activities WHERE name='Hedef Test Kitabı'").fetchone()[0]
+            self.created_activity_ids.append(aid)
+
+        self.assertTrue(plan_bridge.saveYearlyGoal(2026, "Kitap", 10))
+        self.assertTrue(plan_bridge.saveYearlyGoal(2026, "Tümü", 20))
+        plan_bridge.setGoalsYear(2026)
+        plan_bridge.loadYearlyGoals()
+
+        goals_by_cat = {g["category"]: g for g in plan_bridge.yearlyGoals}
+        self.assertIn("Kitap", goals_by_cat)
+        self.assertIn("Tümü", goals_by_cat)
+        self.assertGreaterEqual(goals_by_cat["Kitap"]["current"], 1)
+        self.assertEqual(goals_by_cat["Kitap"]["target"], 10)
+        self.assertGreaterEqual(goals_by_cat["Tümü"]["current"], 1)
+
+        # Upsert günceller, silme temizler
+        self.assertTrue(plan_bridge.saveYearlyGoal(2026, "Kitap", 1))
+        goals_by_cat = {g["category"]: g for g in plan_bridge.yearlyGoals}
+        self.assertEqual(goals_by_cat["Kitap"]["target"], 1)
+        self.assertTrue(goals_by_cat["Kitap"]["reached"])
+
+        for g in list(plan_bridge.yearlyGoals):
+            self.assertTrue(plan_bridge.deleteYearlyGoal(g["id"]))
+
+        # Keşfet biçimli başlık ayrıştırma ("Film: Arrival")
+        self.assertTrue(plan_bridge.addPlan("Film: Test Keşfet Filmi", "", "yearly", 2026, 0, "medium", 0))
+        plans = [p for p in plan_bridge._repo.get_plans() if p.title == "Film: Test Keşfet Filmi"]
+        self.assertTrue(plans)
+        parsed = plan_bridge.parsePlanForActivity(plans[0].id)
+        self.assertEqual(parsed["category"], "Film")
+        self.assertEqual(parsed["title"], "Test Keşfet Filmi")
+        plan_bridge.deletePlan(plans[0].id)
+
+    def test_compare_bridge_enriched_metrics(self):
+        from bridges.compare_bridge import CompareBridge
+
+        act_bridge = ActivityBridge()
+        cmp_bridge = CompareBridge()
+
+        act_bridge.addActivity("Film", "Cmp Film A1", "2026-04-01", "", 8.0)
+        act_bridge.addActivity("Film", "Cmp Film A2", "2026-04-05", "", 10.0)
+        act_bridge.addActivity("Kitap", "Cmp Kitap B1", "2025-04-10", "", 7.0)
+        with get_db() as conn:
+            for nm in ("Cmp Film A1", "Cmp Film A2", "Cmp Kitap B1"):
+                row = conn.execute("SELECT id FROM activities WHERE name=?", (nm,)).fetchone()
+                if row:
+                    self.created_activity_ids.append(row[0])
+
+        cmp_bridge.compare("month", "2026-04", "month", "2025-04")
+        self.assertEqual(cmp_bridge.totalA, 2)
+        self.assertEqual(cmp_bridge.totalB, 1)
+        self.assertEqual(cmp_bridge.avgRatingA, 9.0)
+        self.assertEqual(cmp_bridge.avgRatingB, 7.0)
+        self.assertEqual(cmp_bridge.topCategoryA, "Film")
+        self.assertEqual(cmp_bridge.topCategoryCountA, 2)
+        self.assertEqual(cmp_bridge.topCategoryB, "Kitap")
+        self.assertEqual(cmp_bridge.maxCategoryCount, 2)
+        row_map = {r["name"]: r for r in cmp_bridge.categoryRows}
+        self.assertEqual(row_map["Film"]["delta"], 2)
+        self.assertEqual(row_map["Kitap"]["delta"], -1)
+        self.assertEqual(row_map["Film"]["itemsA"][0]["rating"], 10.0)
+
     def test_settings_bridge(self):
         settings_bridge = SettingsBridge()
         

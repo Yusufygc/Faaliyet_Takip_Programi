@@ -27,12 +27,12 @@ Row {
             property int starIndex: index + 1
             property bool isActive: (root.hoveredRating > 0 ? root.hoveredRating >= starIndex : root.rating >= starIndex)
 
-            Text {
+            Icon {
                 anchors.centerIn: parent
-                text: "★"
-                font.pixelSize: root.starSize
-                color: starItem.isActive ? Theme.warning : Theme.textMuted
-                scale: starMouse.containsMouse ? 1.25 : 1.0
+                name: Icons.star
+                size: Math.round(root.starSize * 0.72)
+                color: starItem.isActive ? Theme.warning : Theme.borderLight
+                scale: starMouse.containsMouse ? 1.2 : 1.0
 
                 Behavior on scale { NumberAnimation { duration: Theme.animFast } }
                 Behavior on color { ColorAnimation { duration: Theme.animFast } }
@@ -62,7 +62,7 @@ Row {
     Text {
         text: (root.hoveredRating > 0 ? root.hoveredRating.toFixed(1) : (root.rating > 0 ? root.rating.toFixed(1) : "-")) + " / 10"
         font.pixelSize: Theme.fontSm
-        font.bold: true
+        font.weight: Font.DemiBold
         font.family: Theme.fontFamily
         color: root.rating > 0 || root.hoveredRating > 0 ? Theme.warningText : Theme.textMuted
         anchors.verticalCenter: parent.verticalCenter

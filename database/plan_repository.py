@@ -10,6 +10,7 @@ class PlanRepository:
     def __init__(self):
         self.ensure_folders_table_exists()
         self.ensure_plans_table_exists()
+        self.ensure_yearly_goals_table_exists()
 
     # --- Klasör (Folder) İşlemleri ---
 
@@ -177,4 +178,72 @@ class PlanRepository:
         except Exception as e:
             logger.error(f"Hata (PlanRepository.get_plans): {e}")
             return []
+
+    # --- Yıllık Sayısal Hedef (Yearly Goals) İşlemleri ---
+
+    def ensure_yearly_goals_table_exists(self):
+        """Faaliyetlerden canlı beslenen yıllık hedefler tablosunu oluşturur."""
+        sql = '''
+            CREATE TABLE IF NOT EXISTS yearly_goals (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                year INTEGER NOT NULL,
+                category TEXT NOT NULL,
+                target_count INTEGER NOT NULL CHECK(target_count > 0),
+                UNIQUE(year, category)
+            )
+        '''
+        try:
+            with get_db() as conn:
+                conn.execute(sql)
+        except Exception as e:
+            logger.error(f"Hata (PlanRepository.ensure_yearly_goals_table_exists): {e}")
+
+    def get_yearly_goals(self, year: int) -> list:
+        """Belirtilen yıla ait yıllık hedefleri getirir."""
+        sql = """
+            SELECT id, year, category, target_count
+            FROM yearly_goals
+            WHERE year = ?
+            ORDER BY CASE WHEN category = 'Tümü' THEN 0 ELSE 1 END, category ASC
+        """
+        try:
+            with get_db() as conn:
+                rows = conn.execute(sql, (year,)).fetchall()
+                return [
+                    {
+                        "id": r["id"],
+                        "year": r["year"],
+                        "category": r["category"],
+                        "target_count": r["target_count"],
+                    }
+                    for r in rows
+                ]
+        except Exception as e:
+            logger.error(f"Hata (PlanRepository.get_yearly_goals): {e}")
+            return []
+
+    def set_yearly_goal(self, year: int, category: str, target_count: int) -> bool:
+        """Yıllık hedef ekler veya günceller (aynı yıl + kategori için upsert)."""
+        sql = """
+            INSERT INTO yearly_goals (year, category, target_count)
+            VALUES (?, ?, ?)
+            ON CONFLICT(year, category) DO UPDATE SET target_count = excluded.target_count
+        """
+        try:
+            with get_db() as conn:
+                conn.execute(sql, (year, category, target_count))
+            return True
+        except Exception as e:
+            logger.error(f"Hata (PlanRepository.set_yearly_goal): {e}")
+            return False
+
+    def delete_yearly_goal(self, goal_id: int) -> bool:
+        """Yıllık hedefi siler."""
+        try:
+            with get_db() as conn:
+                conn.execute("DELETE FROM yearly_goals WHERE id = ?", (goal_id,))
+            return True
+        except Exception as e:
+            logger.error(f"Hata (PlanRepository.delete_yearly_goal): {e}")
+            return False
 

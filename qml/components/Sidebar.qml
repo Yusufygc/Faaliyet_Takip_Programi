@@ -10,21 +10,30 @@ Rectangle {
     property bool isCollapsed: false
     signal navigate(int index, string route)
 
-    implicitWidth: isCollapsed ? 70 : 255
+    implicitWidth: isCollapsed ? 68 : 238
     implicitHeight: parent ? parent.height : 800
     color: Theme.bgSidebar
-    border.color: Theme.borderSubtle
-    border.width: 1
+    border.width: 0
     clip: false // Tooltip'lerin taşabilmesi için
 
     Behavior on implicitWidth {
         NumberAnimation { duration: Theme.animNormal; easing.type: Easing.InOutQuad }
     }
 
+    // Sağ kenar hairline ayırıcı
+    Rectangle {
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        width: 1
+        color: Theme.borderSubtle
+        z: 10
+    }
+
     readonly property var menuItems: [
         { "title": "Faaliyetler",   "icon": Icons.nav_list,     "route": "activities" },
         { "title": "İstatistikler", "icon": Icons.nav_stats,    "route": "stats" },
-        { "title": "Hedefler",      "icon": Icons.nav_plans,    "route": "plans" },
+        { "title": "Listem",        "icon": Icons.nav_plans,    "route": "plans" },
         { "title": "Keşfet",        "icon": Icons.nav_discover, "route": "discover" },
         { "title": "Karşılaştır",   "icon": Icons.nav_compare,  "route": "compare" },
         { "title": "Ayarlar",       "icon": Icons.nav_settings, "route": "settings" }
@@ -36,29 +45,28 @@ Rectangle {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        height: 84
+        height: 76
 
-        // Genişletilmiş Durum: Hamburger + Logo + Başlık
         Row {
             anchors.left: parent.left
-            anchors.leftMargin: root.isCollapsed ? 17 : 14
+            anchors.leftMargin: root.isCollapsed ? 16 : 14
             anchors.verticalCenter: parent.verticalCenter
             spacing: 10
 
             // Hamburger Menü Aç/Kapat Butonu
             Rectangle {
-                width: 36
-                height: 36
+                width: 34
+                height: 34
                 radius: Theme.radiusMd
                 color: burgerHover.containsMouse ? Theme.bgCardElevated : "transparent"
-                border.color: burgerHover.containsMouse ? Theme.borderLight : "transparent"
+                border.color: burgerHover.containsMouse ? Theme.borderSubtle : "transparent"
                 border.width: 1
                 anchors.verticalCenter: parent.verticalCenter
 
                 Icon {
                     name: Icons.menu
-                    size: 15
-                    color: burgerHover.containsMouse ? Theme.primaryLight : Theme.textSecondary
+                    size: 14
+                    color: burgerHover.containsMouse ? Theme.textPrimary : Theme.textMuted
                     anchors.centerIn: parent
                 }
 
@@ -71,9 +79,9 @@ Rectangle {
                 }
             }
 
-            // Logo & Başlık Alanı (Daralınca yumuşakça kaybolur)
+            // Logo & Başlık Alanı
             Row {
-                spacing: 8
+                spacing: 10
                 anchors.verticalCenter: parent.verticalCenter
                 opacity: root.isCollapsed ? 0.0 : 1.0
                 visible: opacity > 0.01
@@ -82,19 +90,14 @@ Rectangle {
                     NumberAnimation { duration: Theme.animFast }
                 }
 
-                Rectangle {
-                    width: 30
-                    height: 30
-                    radius: Theme.radiusMd
-                    color: Theme.primary
+                Image {
+                    source: "../../assets/icons/app_logo.png"
+                    width: 32
+                    height: 32
+                    sourceSize: Qt.size(64, 64)
+                    smooth: true
+                    mipmap: true
                     anchors.verticalCenter: parent.verticalCenter
-
-                    Icon {
-                        name: Icons.app_logo
-                        size: 15
-                        color: "#FFFFFF"
-                        anchors.centerIn: parent
-                    }
                 }
 
                 Column {
@@ -102,16 +105,15 @@ Rectangle {
                     spacing: 1
 
                     Text {
-                        text: "FAALİYET TAKİP"
+                        text: "Faaliyet Takip"
                         font.pixelSize: Theme.fontSm + 1
-                        font.bold: true
-                        font.letterSpacing: 0.8
+                        font.weight: Font.DemiBold
                         font.family: Theme.fontFamily
                         color: Theme.textPrimary
                     }
 
                     Text {
-                        text: "Aktivite & Planlama"
+                        text: "Kişisel Arşiv"
                         font.pixelSize: Theme.fontXs - 1
                         font.family: Theme.fontFamily
                         color: Theme.textMuted
@@ -120,13 +122,13 @@ Rectangle {
             }
         }
 
-        // Ayırıcı Çizgi
+        // Alt Hairline Çizgi
         Rectangle {
             anchors.bottom: parent.bottom
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.leftMargin: root.isCollapsed ? 8 : 14
-            anchors.rightMargin: root.isCollapsed ? 8 : 14
+            anchors.leftMargin: root.isCollapsed ? 10 : 14
+            anchors.rightMargin: root.isCollapsed ? 10 : 14
             height: 1
             color: Theme.borderSubtle
         }
@@ -139,65 +141,61 @@ Rectangle {
         anchors.bottom: footerArea.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.topMargin: 16
-        anchors.bottomMargin: 16
+        anchors.topMargin: 14
+        anchors.bottomMargin: 14
         clip: false
         model: root.menuItems
-        spacing: 6
+        spacing: 4
 
         delegate: Rectangle {
             id: navItem
-            width: root.isCollapsed ? 46 : (menuList.width - 24)
-            height: 46
+            width: root.isCollapsed ? 44 : (menuList.width - 20)
+            height: 38
             anchors.horizontalCenter: parent.horizontalCenter
             radius: Theme.radiusMd
 
             property bool isSelected: root.activeIndex === index
 
-            color: isSelected ? Theme.primaryGlow : (itemMouse.containsMouse ? Theme.bgCardElevated : "transparent")
-            border.color: isSelected ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.4) : "transparent"
+            color: isSelected ? Theme.bgCardElevated : (itemMouse.containsMouse ? Qt.rgba(Theme.bgCardElevated.r, Theme.bgCardElevated.g, Theme.bgCardElevated.b, 0.55) : "transparent")
+            border.color: isSelected ? Theme.borderSubtle : "transparent"
             border.width: isSelected ? 1 : 0
 
             Behavior on color { ColorAnimation { duration: Theme.animFast } }
             Behavior on width { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.InOutQuad } }
 
-            // Sol Aktif Çubuk
+            // Sol İnce Aktif Çizgi
             Rectangle {
                 anchors.left: parent.left
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                anchors.topMargin: 8
-                anchors.bottomMargin: 8
-                width: 3
-                radius: 2
+                anchors.verticalCenter: parent.verticalCenter
+                height: 18
+                width: 2
+                radius: 1
                 color: Theme.primary
-                visible: navItem.isSelected
+                visible: navItem.isSelected && !root.isCollapsed
             }
 
             // İkon + Başlık Düzeni
             Item {
                 anchors.fill: parent
 
-                // İkon (Daraltılmışken ortalanır, genişken solda hizalanır)
                 Icon {
                     name: modelData.icon
-                    size: 18
-                    color: navItem.isSelected ? Theme.primaryLight : (itemMouse.containsMouse ? Theme.textPrimary : Theme.textSecondary)
+                    size: 14
+                    color: navItem.isSelected ? Theme.primaryLight : (itemMouse.containsMouse ? Theme.textPrimary : Theme.textMuted)
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.left: root.isCollapsed ? undefined : parent.left
-                    anchors.leftMargin: root.isCollapsed ? 0 : 16
+                    anchors.leftMargin: root.isCollapsed ? 0 : 14
                     anchors.horizontalCenter: root.isCollapsed ? parent.horizontalCenter : undefined
                 }
 
-                // Başlık Metni (Genişletilmişken görünür)
                 Text {
                     text: modelData.title
-                    font.pixelSize: Theme.fontSm + 1
-                    font.bold: navItem.isSelected
+                    font.pixelSize: Theme.fontSm
+                    font.weight: navItem.isSelected ? Font.DemiBold : Font.Normal
                     font.family: Theme.fontFamily
-                    color: navItem.isSelected ? Theme.primaryLight : (itemMouse.containsMouse ? Theme.textPrimary : Theme.textSecondary)
+                    color: navItem.isSelected ? Theme.textPrimary : (itemMouse.containsMouse ? Theme.textPrimary : Theme.textSecondary)
                     anchors.left: parent.left
-                    anchors.leftMargin: 48
+                    anchors.leftMargin: 40
                     anchors.verticalCenter: parent.verticalCenter
                     opacity: root.isCollapsed ? 0.0 : 1.0
                     visible: opacity > 0.01
@@ -208,7 +206,6 @@ Rectangle {
                 }
             }
 
-            // Tıklama & Hover Alanı
             MouseArea {
                 id: itemMouse
                 anchors.fill: parent
@@ -220,7 +217,7 @@ Rectangle {
                 }
             }
 
-            // Daraltılmış Modda Sağda Açılan Floating Hover Tooltip Balonu
+            // Daraltılmış Modda Floating Hover Tooltip
             Rectangle {
                 id: floatingTooltip
                 visible: root.isCollapsed && itemMouse.containsMouse
@@ -228,10 +225,10 @@ Rectangle {
                 anchors.leftMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
                 width: tooltipText.implicitWidth + 20
-                height: 32
+                height: 30
                 radius: Theme.radiusSm
                 color: Theme.bgCardElevated
-                border.color: Theme.primary
+                border.color: Theme.borderLight
                 border.width: 1
                 z: 1000
 
@@ -239,8 +236,8 @@ Rectangle {
                     id: tooltipText
                     anchors.centerIn: parent
                     text: modelData.title
-                    font.pixelSize: Theme.fontSm
-                    font.bold: true
+                    font.pixelSize: Theme.fontXs + 1
+                    font.weight: Font.Medium
                     font.family: Theme.fontFamily
                     color: Theme.textPrimary
                 }
@@ -254,7 +251,7 @@ Rectangle {
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        height: 88
+        height: 82
         color: "transparent"
 
         Rectangle {
@@ -262,8 +259,8 @@ Rectangle {
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.leftMargin: root.isCollapsed ? 8 : 14
-            anchors.rightMargin: root.isCollapsed ? 8 : 14
+            anchors.leftMargin: root.isCollapsed ? 10 : 14
+            anchors.rightMargin: root.isCollapsed ? 10 : 14
             height: 1
             color: Theme.borderSubtle
         }
@@ -281,7 +278,7 @@ Rectangle {
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: "v2.0"
+                text: "v" + appBridge.appVersion
                 font.pixelSize: Theme.fontXs - 1
                 font.family: Theme.fontFamily
                 color: Theme.textMuted

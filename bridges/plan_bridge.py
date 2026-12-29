@@ -5,6 +5,9 @@ from PySide6.QtCore import (
     QAbstractListModel, Qt, QModelIndex, QByteArray
 )
 from database.plan_repository import PlanRepository
+from database.connection import get_db
+from database.type_repository import TypeRepository
+from bridges.activity_bridge import get_type_color
 from models import Plan
 from logger_setup import logger
 
@@ -14,23 +17,23 @@ MONTH_NAMES = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz",
 def get_priority_color(priority: str) -> str:
     p = (priority or "medium").lower()
     if p == "high":
-        return "#EF4444"  # Kırmızı
+        return "#D94B57"  # Sakin Kırmızı
     elif p == "medium":
-        return "#F59E0B"  # Amber/Sarı
+        return "#D69E4E"  # Sıcak Amber
     elif p == "low":
-        return "#10B981"  # Yeşil
-    return "#64748B"
+        return "#34B383"  # Sakin Zümrüt
+    return "#71788C"
 
 
 def get_status_color(status: str) -> str:
     s = (status or "planned").lower()
     if s == "completed":
-        return "#10B981"  # Yeşil
+        return "#34B383"  # Sakin Zümrüt
     elif s == "in_progress":
-        return "#3B82F6"  # Mavi
+        return "#6378E8"  # İndigo Mavi
     elif s == "archived":
-        return "#94A3B8"  # Gri
-    return "#F59E0B"      # Sarı/Turuncu (planned)
+        return "#71788C"  # Nötr Slate
+    return "#D69E4E"      # Sıcak Amber (planned)
 
 
 class PlanListModel(QAbstractListModel):
@@ -124,12 +127,14 @@ class PlanBridge(QObject):
 
     plansChanged = Signal()
     foldersChanged = Signal()
+    yearlyGoalsChanged = Signal()
     planSaved = Signal(bool, str)
     folderSaved = Signal(bool, str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self._repo = PlanRepository()
+        self._type_repo = TypeRepository()
         self._model = PlanListModel(self)
 
         self._active_folder_id = 0  # 0: Hepsi
@@ -142,8 +147,12 @@ class PlanBridge(QObject):
         self._completed_count = 0
         self._in_progress_count = 0
 
+        self._goals_year = datetime.now().year
+        self._yearly_goals = []
+
         self.loadFolders()
         self.loadPlans()
+        self.loadYearlyGoals()
 
     # --- Property Tanımları ---
 
@@ -171,6 +180,14 @@ class PlanBridge(QObject):
     def inProgressPlansCount(self) -> int:
         return self._in_progress_count
 
+    @Property(list, notify=yearlyGoalsChanged)
+    def yearlyGoals(self) -> list:
+        return self._yearly_goals
+
+    @Property(int, notify=yearlyGoalsChanged)
+    def goalsYear(self) -> int:
+        return self._goals_year
+
     # --- Slotlar: Veri Yükleme & Filtreleme ---
 
     @Slot()
@@ -179,7 +196,7 @@ class PlanBridge(QObject):
         try:
             raw_folders = self._repo.get_folders()
             self._folder_map = {f.id: f.name for f in raw_folders}
-            folder_list = [{"id": 0, "name": "Tüm Planlar"}]
+            folder_list = [{"id": 0, "name": "Tümü"}]
             for f in raw_folders:
                 folder_list.append({"id": f.id, "name": f.name})
             self._folders = folder_list
@@ -365,3 +382,110 @@ class PlanBridge(QObject):
             self.loadPlans()
             return True
         return False
+
+    # --- Slotlar: Canlı Yıllık Hedefler ---
+
+    @Slot(int)
+    def setGoalsYear(self, year: int):
+        if year and year != self._goals_year:
+            self._goals_year = int(year)
+            self.loadYearlyGoals()
+
+    @Slot()
+    def loadYearlyGoals(self):
+        """Yıllık hedefleri ve activities tablosundan canlı ilerleme sayılarını yükler."""
+        try:
+            goals = self._repo.get_yearly_goals(self._goals_year)
+            year_prefix = f"{self._goals_year}%"
+            counts_by_type = {}
+            total_year = 0
+            with get_db() as conn:
+                rows = conn.execute(
+                    "SELECT type, COUNT(*) AS cnt FROM activities WHERE date LIKE ? GROUP BY type",
+                    (year_prefix,),
+                ).fetchall()
+                for r in rows:
+                    t_key = (r["type"] or "").strip().casefold()
+                    cnt = int(r["cnt"])
+                    counts_by_type[t_key] = counts_by_type.get(t_key, 0) + cnt
+                    total_year += cnt
+
+            enriched = []
+            for g in goals:
+                cat = g["category"]
+                target = max(1, int(g["target_count"]))
+                current = total_year if cat == "Tümü" else counts_by_type.get(cat.strip().casefold(), 0)
+                pct = min(100, int(round((current / target) * 100)))
+                color = "#5E6AD2" if cat == "Tümü" else get_type_color(cat)
+                enriched.append({
+                    "id": g["id"],
+                    "year": g["year"],
+                    "category": cat,
+                    "current": current,
+                    "target": target,
+                    "percent": pct,
+                    "color": color,
+                    "reached": current >= target,
+                })
+            self._yearly_goals = enriched
+            self.yearlyGoalsChanged.emit()
+        except Exception as e:
+            logger.error(f"PlanBridge loadYearlyGoals error: {e}")
+
+    @Slot(int, str, int, result=bool)
+    def saveYearlyGoal(self, year: int, category: str, target_count: int) -> bool:
+        cat = (category or "").strip() or "Tümü"
+        yr = int(year or self._goals_year)
+        tgt = int(target_count or 0)
+        if tgt <= 0:
+            self.planSaved.emit(False, "Hedef sayısı 0'dan büyük olmalıdır.")
+            return False
+        if self._repo.set_yearly_goal(yr, cat, tgt):
+            self._goals_year = yr
+            self.loadYearlyGoals()
+            self.planSaved.emit(True, f"{yr} {cat} hedefi kaydedildi ({tgt}).")
+            return True
+        self.planSaved.emit(False, "Yıllık hedef kaydedilemedi.")
+        return False
+
+    @Slot(int, result=bool)
+    def deleteYearlyGoal(self, goal_id: int) -> bool:
+        if self._repo.delete_yearly_goal(goal_id):
+            self.loadYearlyGoals()
+            self.planSaved.emit(True, "Yıllık hedef silindi.")
+            return True
+        return False
+
+    @Slot(int, result=dict)
+    def parsePlanForActivity(self, plan_id: int) -> dict:
+        """Liste öğesini Faaliyet Ekleme formuna aktarmak için tür ve başlığı ayırır."""
+        plan = self._repo.get_plan_by_id(plan_id)
+        if not plan:
+            return {"category": "", "title": ""}
+
+        title = (plan.title or "").strip()
+        all_types = self._type_repo.get_all_types()
+        type_map = {t.casefold(): t for t in all_types}
+
+        # 1. "Kategori: Başlık" kalıbı (Keşfet'ten eklenenler vb.)
+        if ":" in title:
+            prefix, rest = title.split(":", 1)
+            matched = type_map.get(prefix.strip().casefold())
+            if matched and rest.strip():
+                return {"category": matched, "title": rest.strip()}
+
+        # 2. Klasör adından akıllı tür tahmini
+        folder_name = self._folder_map.get(plan.folder_id, "").casefold() if plan.folder_id else ""
+        folder_hints = [
+            (("izleme", "film", "sinema"), "Film"),
+            (("dizi", "sezon"), "Dizi"),
+            (("okuma", "kitap", "roman"), "Kitap"),
+            (("oyun", "game"), "Oyun"),
+            (("kurs", "eğitim", "egitim", "kariyer", "gelişim"), "Kurs"),
+            (("gezi", "şehir", "sehir", "seyahat"), "Şehir"),
+        ]
+        for keywords, fallback_cat in folder_hints:
+            if any(k in folder_name for k in keywords) and fallback_cat.casefold() in type_map:
+                return {"category": type_map[fallback_cat.casefold()], "title": title}
+
+        return {"category": "", "title": title}

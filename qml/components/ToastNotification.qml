@@ -11,7 +11,7 @@ Item {
     property int duration: 4000
 
     implicitWidth: 340
-    implicitHeight: 74
+    implicitHeight: 70
     opacity: 0
     y: 20
     visible: opacity > 0
@@ -47,28 +47,28 @@ Item {
         return Theme.primary
     }
 
-    function getIconText() {
-        if (toastType === "success") return "✓"
-        if (toastType === "error") return "✕"
-        if (toastType === "warning") return "⚠"
-        return "ℹ"
+    function getIconName() {
+        if (toastType === "success") return Icons.check
+        if (toastType === "error") return Icons.error
+        if (toastType === "warning") return Icons.warning
+        return Icons.circle_info
     }
 
     Rectangle {
         id: toastCard
         anchors.fill: parent
         radius: Theme.radiusMd
-        color: Theme.bgSidebar
-        border.color: root.getAccentColor()
+        color: Theme.bgCardElevated
+        border.color: Theme.borderLight
         border.width: 1
+        clip: true
 
         Rectangle {
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             anchors.left: parent.left
-            width: 4
+            width: 3
             color: root.getAccentColor()
-            radius: Theme.radiusSm
         }
 
         Row {
@@ -77,33 +77,32 @@ Item {
             anchors.leftMargin: 16
             spacing: 12
 
-            // İkon Rozeti
+            // Vektör İkon Rozeti
             Rectangle {
-                width: 32
-                height: 32
-                radius: 16
-                color: Qt.rgba(root.getAccentColor().r, root.getAccentColor().g, root.getAccentColor().b, 0.2)
+                width: 30
+                height: 30
+                radius: Theme.radiusMd
+                color: Qt.rgba(root.getAccentColor().r, root.getAccentColor().g, root.getAccentColor().b, 0.14)
                 anchors.verticalCenter: parent.verticalCenter
 
-                Text {
+                Icon {
                     anchors.centerIn: parent
-                    text: root.getIconText()
-                    font.pixelSize: 14
-                    font.bold: true
-                    color: root.getAccentColor()
+                    name: root.getIconName()
+                    size: 13
+                    color: Theme.readableOn(root.getAccentColor())
                 }
             }
 
             // Metinler
             Column {
-                width: parent.width - 70
+                width: parent.width - 72
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 3
+                spacing: 2
 
                 Text {
                     text: root.title
                     font.pixelSize: Theme.fontSm
-                    font.bold: true
+                    font.weight: Font.DemiBold
                     font.family: Theme.fontFamily
                     color: Theme.textPrimary
                     elide: Text.ElideRight
@@ -121,11 +120,17 @@ Item {
             }
 
             // Kapat Butonu
-            Text {
-                text: "✕"
-                font.pixelSize: 12
-                color: closeMouse.containsMouse ? Theme.textPrimary : Theme.textMuted
+            Item {
+                width: 22
+                height: 22
                 anchors.verticalCenter: parent.verticalCenter
+
+                Icon {
+                    anchors.centerIn: parent
+                    name: Icons.close
+                    size: 11
+                    color: closeMouse.containsMouse ? Theme.textPrimary : Theme.textMuted
+                }
 
                 MouseArea {
                     id: closeMouse

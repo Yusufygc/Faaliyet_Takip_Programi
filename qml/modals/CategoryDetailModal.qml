@@ -8,7 +8,7 @@ Rectangle {
     id: root
 
     property string categoryName: ""
-    property string modalTitle: "KATEGORİ DETAYLARI"
+    property string modalTitle: "Kategori Detayları"
     property var activityList: []
 
     anchors.fill: parent
@@ -21,7 +21,7 @@ Rectangle {
 
     function openForCategory(catName) {
         categoryName = catName || ""
-        modalTitle = "KATEGORİ DETAYLARI"
+        modalTitle = "Kategori Detayları"
         activityList = statsBridge.getCategoryDetails(catName) || []
         opacity = 1.0
     }
@@ -32,7 +32,7 @@ Rectangle {
 
     function openForMonth(prefix, monthName, category) {
         categoryName = category || "Hepsi"
-        modalTitle = prefix + " (" + (monthName || "") + ") DETAYLARI"
+        modalTitle = prefix + " (" + (monthName || "") + ") Detayları"
         activityList = statsBridge.getMonthDetails(prefix, category || "Hepsi") || []
         opacity = 1.0
     }
@@ -52,8 +52,8 @@ Rectangle {
         implicitHeight: contentCol.implicitHeight + 48
         anchors.centerIn: parent
         radius: Theme.radiusLg
-        color: Theme.bgSidebar
-        border.color: Theme.categoryColor(root.categoryName)
+        color: Theme.bgCard
+        border.color: Theme.borderLight
         border.width: 1
         scale: root.opacity
 
@@ -84,7 +84,7 @@ Rectangle {
                         Text {
                             text: root.modalTitle
                             font.pixelSize: Theme.fontLg
-                            font.bold: true
+                            font.weight: Font.DemiBold
                             font.family: Theme.fontFamily
                             color: Theme.textPrimary
                             anchors.verticalCenter: parent.verticalCenter

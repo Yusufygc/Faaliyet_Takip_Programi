@@ -46,7 +46,7 @@ Rectangle {
                     Text {
                         text: "İstatistik & Trend Paneli"
                         font.pixelSize: Theme.fontTitle
-                        font.bold: true
+                        font.weight: Font.DemiBold
                         font.family: Theme.fontFamily
                         color: Theme.textPrimary
                     }
@@ -63,8 +63,8 @@ Rectangle {
                 CustomButton {
                     text: "PDF Raporu Oluştur"
                     icon: Icons.pdf
-                    variant: "success"
-                    fontSize: Theme.fontSm + 1
+                    variant: "secondary"
+                    fontSize: Theme.fontSm
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     busy: statsBridge.isExportingPdf
@@ -162,7 +162,8 @@ Rectangle {
 
                 StatCard {
                     width: (parent.width - 32) / 3
-                    title: "TOPLAM FAALİYET"
+                    height: 112
+                    title: "Toplam Faaliyet"
                     value: String(statsBridge.kpiTotal)
                     subtitle: statsBridge.isAllTime ? "Tüm zamanlar toplamı" : (statsBridge.isYearOnly ? "Yıllık toplam aktivite" : "Aylık toplam aktivite")
                     icon: Icons.nav_list
@@ -171,8 +172,9 @@ Rectangle {
 
                 StatCard {
                     width: (parent.width - 32) / 3
-                    title: "GENEL ORTALAMA PUAN"
-                    value: statsBridge.kpiAvgRating > 0 ? statsBridge.kpiAvgRating.toFixed(1) + " ★" : "-"
+                    height: 112
+                    title: "Genel Ortalama Puan"
+                    value: statsBridge.kpiAvgRating > 0 ? statsBridge.kpiAvgRating.toFixed(1) + " / 10" : "-"
                     subtitle: "Değerlendirilen faaliyetler üzerinden"
                     icon: Icons.star
                     accentColor: Theme.warning
@@ -180,7 +182,8 @@ Rectangle {
 
                 StatCard {
                     width: (parent.width - 32) / 3
-                    title: "EN AKTİF KATEGORİ"
+                    height: 112
+                    title: "En Aktif Kategori"
                     value: statsBridge.kpiTopCategory
                     subtitle: statsBridge.kpiTopCategoryCount > 0 ? (statsBridge.kpiTopCategoryCount + " faaliyet ile lider") : "Veri bulunmuyor"
                     icon: Icons.trophy
@@ -259,19 +262,19 @@ Rectangle {
                         // Sağ: Kategori Dağılım Listesi
                         ListView {
                             id: catListView
-                            width: 320
+                            width: 390
                             implicitHeight: Math.max(260, contentHeight)
                             clip: true
                             model: statsBridge.categoryDistribution
-                            spacing: 8
+                            spacing: 6
 
                             delegate: Rectangle {
                                 id: catItem
                                 width: catListView.width
-                                height: 48
+                                height: 44
                                 radius: Theme.radiusMd
                                 color: catMouse.containsMouse ? Theme.bgCardElevated : Theme.bgInput
-                                border.color: catMouse.containsMouse ? modelData.color : "transparent"
+                                border.color: catMouse.containsMouse ? Theme.borderLight : Theme.borderSubtle
                                 border.width: 1
 
                                 Behavior on color { ColorAnimation { duration: Theme.animFast } }
@@ -289,13 +292,15 @@ Rectangle {
                                         Badge {
                                             text: modelData.type
                                             badgeColor: modelData.color
+                                            dotColor: modelData.color
                                             anchors.verticalCenter: parent.verticalCenter
                                         }
 
                                         Text {
                                             text: modelData.count + " Adet"
                                             font.pixelSize: Theme.fontSm
-                                            font.bold: true
+                                            font.weight: Font.DemiBold
+                                            font.family: Theme.fontFamily
                                             color: Theme.textPrimary
                                             anchors.verticalCenter: parent.verticalCenter
                                         }
@@ -304,30 +309,45 @@ Rectangle {
                                     Row {
                                         anchors.right: parent.right
                                         anchors.verticalCenter: parent.verticalCenter
-                                        spacing: 8
+                                        spacing: 10
 
-                                        // İlerleme Yüzde Barı
+                                        // İlerleme Yüzde Barı (daha dengeli genişlik)
                                         Rectangle {
-                                            width: 50
-                                            height: 6
-                                            radius: 3
+                                            width: 120
+                                            height: 5
+                                            radius: 2.5
                                             color: Theme.borderSubtle
                                             anchors.verticalCenter: parent.verticalCenter
 
                                             Rectangle {
                                                 width: Math.max(4, parent.width * (modelData.percent / 100))
                                                 height: parent.height
-                                                radius: 3
+                                                radius: 2.5
                                                 color: modelData.color
                                             }
                                         }
 
-                                        Text {
-                                            text: modelData.avgRating > 0 ? (modelData.avgRating.toFixed(1) + " ★") : "-"
-                                            font.pixelSize: Theme.fontXs
-                                            font.bold: true
-                                            color: Theme.textSecondary
+                                        Row {
+                                            width: 44
+                                            spacing: 3
                                             anchors.verticalCenter: parent.verticalCenter
+
+                                            Text {
+                                                text: modelData.avgRating > 0 ? modelData.avgRating.toFixed(1) : "-"
+                                                font.pixelSize: Theme.fontXs
+                                                font.weight: Font.DemiBold
+                                                font.family: Theme.fontFamily
+                                                color: Theme.textSecondary
+                                                anchors.verticalCenter: parent.verticalCenter
+                                            }
+
+                                            Icon {
+                                                name: Icons.star
+                                                size: 9
+                                                color: Theme.warning
+                                                visible: modelData.avgRating > 0
+                                                anchors.verticalCenter: parent.verticalCenter
+                                            }
                                         }
                                     }
                                 }
@@ -587,7 +607,7 @@ Rectangle {
                         width: parent.width
                         height: 270
                         dataModel: statsBridge.trendData
-                        lineColor: Theme.categoryColor(statsBridge.trendCategory)
+                        lineColor: statsBridge.trendCategory === "Hepsi" ? Theme.primary : Theme.categoryColor(statsBridge.trendCategory)
                         onMonthClicked: function(prefix, mName, count) {
                             if (count > 0) {
                                 monthDetailModal.openMonth(prefix, mName, statsBridge.trendCategory)

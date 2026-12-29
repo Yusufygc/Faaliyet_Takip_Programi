@@ -120,7 +120,7 @@ Rectangle {
         implicitHeight: contentCol.implicitHeight + 48
         anchors.centerIn: parent
         radius: Theme.radiusLg
-        color: Theme.bgSidebar
+        color: Theme.bgCard
         border.color: Theme.borderLight
         border.width: 1
         scale: root.opacity
@@ -141,9 +141,9 @@ Rectangle {
                     spacing: 4
 
                     Text {
-                        text: root.isEdit ? "HEDEFİ / PLANI DÜZENLE" : "YENİ HEDEF & PLAN OLUŞTUR"
+                        text: root.isEdit ? "Hedefi Düzenle" : "Yeni Hedef & Plan"
                         font.pixelSize: Theme.fontLg
-                        font.bold: true
+                        font.weight: Font.DemiBold
                         font.family: Theme.fontFamily
                         color: Theme.textPrimary
                     }
@@ -159,13 +159,13 @@ Rectangle {
                 Rectangle {
                     width: 32
                     height: 32
-                    radius: 16
+                    radius: Theme.radiusMd
                     color: closeHover.containsMouse ? Theme.bgCardElevated : "transparent"
 
-                    Text {
-                        text: "✕"
-                        font.pixelSize: 14
-                        color: Theme.textSecondary
+                    Icon {
+                        name: Icons.close
+                        size: 12
+                        color: closeHover.containsMouse ? Theme.textPrimary : Theme.textMuted
                         anchors.centerIn: parent
                     }
 
@@ -201,7 +201,7 @@ Rectangle {
                     id: titleField
                     width: parent.width
                     placeholderText: "Örn: 10 Kitap Bitir, Python Kursunu Tamamla..."
-                    iconText: "🎯"
+                    icon: Icons.nav_plans
                 }
             }
 
@@ -243,7 +243,7 @@ Rectangle {
                         id: yearField
                         width: parent.width
                         placeholderText: "2026"
-                        iconText: "📅"
+                        icon: Icons.calendar
                     }
                 }
 
@@ -286,7 +286,7 @@ Rectangle {
                     CustomComboBox {
                         id: priorityCombo
                         width: parent.width
-                        model: ["🟢 Düşük", "🟡 Orta", "🔴 Yüksek"]
+                        model: ["Düşük", "Orta", "Yüksek"]
                     }
                 }
 
@@ -326,7 +326,7 @@ Rectangle {
                     width: parent.width
                     height: 60
                     radius: Theme.radiusMd
-                    color: Theme.bgCard
+                    color: Theme.bgInput
                     border.color: Theme.borderSubtle
                     border.width: 1
 
@@ -361,7 +361,8 @@ Rectangle {
                 }
 
                 CustomButton {
-                    text: root.isEdit ? "💾 Kaydet" : "＋ Planı Ekle"
+                    text: root.isEdit ? "Kaydet" : "Planı Ekle"
+                    icon: root.isEdit ? Icons.save : Icons.add
                     variant: "primary"
                     onClicked: root.save()
                 }

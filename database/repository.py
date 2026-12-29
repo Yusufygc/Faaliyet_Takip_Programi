@@ -270,6 +270,18 @@ class ActivityRepository:
             logger.error(f"Hata (ActivityRepository.get_comparison_data): {e}")
             return []
 
+    def get_comparison_detailed(self, date_prefix: str) -> list:
+        """CompareView için (tür, isim, puan, tarih) listesini çeker."""
+        try:
+            with get_db() as conn:
+                return conn.execute(
+                    "SELECT type, name, rating, date FROM activities WHERE date LIKE ? ORDER BY COALESCE(rating, 0) DESC, name ASC",
+                    (f"{date_prefix}%",)
+                ).fetchall()
+        except Exception as e:
+            logger.error(f"Hata (ActivityRepository.get_comparison_detailed): {e}")
+            return []
+
     def get_available_periods(self, period_type: str = "month") -> list:
         """ComparePage için mevcut dönemleri (YYYY-MM veya YYYY) çeker."""
         # substr burada SELECT projeksiyon içindir (WHERE filtresi değil) — indeks sorunu yok

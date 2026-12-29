@@ -71,7 +71,7 @@ Rectangle {
         implicitHeight: contentCol.implicitHeight + 48
         anchors.centerIn: parent
         radius: Theme.radiusLg
-        color: Theme.bgSidebar
+        color: Theme.bgCard
         border.color: Theme.borderLight
         border.width: 1
         scale: root.opacity
@@ -92,12 +92,24 @@ Rectangle {
                     width: parent.width - 40
                     spacing: 4
 
-                    Text {
-                        text: "📄 PDF RAPORU OLUŞTUR"
-                        font.pixelSize: Theme.fontLg
-                        font.bold: true
-                        font.family: Theme.fontFamily
-                        color: Theme.textPrimary
+                    Row {
+                        spacing: 8
+
+                        Icon {
+                            name: Icons.pdf
+                            size: 15
+                            color: Theme.textSecondary
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Text {
+                            text: "PDF Raporu Oluştur"
+                            font.pixelSize: Theme.fontLg
+                            font.weight: Font.DemiBold
+                            font.family: Theme.fontFamily
+                            color: Theme.textPrimary
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
                     }
 
                     Text {
@@ -111,13 +123,13 @@ Rectangle {
                 Rectangle {
                     width: 32
                     height: 32
-                    radius: 16
+                    radius: Theme.radiusMd
                     color: closeHover.containsMouse ? Theme.bgCardElevated : "transparent"
 
-                    Text {
-                        text: "✕"
-                        font.pixelSize: 14
-                        color: Theme.textSecondary
+                    Icon {
+                        name: Icons.close
+                        size: 12
+                        color: closeHover.containsMouse ? Theme.textPrimary : Theme.textMuted
                         anchors.centerIn: parent
                     }
 
@@ -168,7 +180,7 @@ Rectangle {
                         width: parent.width - scopeCombo.width - 10
                         visible: root.scopeIndex !== 2
                         placeholderText: root.scopeIndex === 1 ? "YYYY" : "YYYY-MM"
-                        iconText: "📅"
+                        icon: Icons.calendar
                         onTextChanged: root.refreshSuggestions()
                     }
                 }
@@ -189,7 +201,7 @@ Rectangle {
                 CustomTextField {
                     id: titleField
                     width: parent.width
-                    iconText: "📝"
+                    icon: Icons.file_lines
                 }
             }
 
@@ -208,7 +220,7 @@ Rectangle {
                 CustomTextField {
                     id: pathField
                     width: parent.width
-                    iconText: "💾"
+                    icon: Icons.save
                 }
             }
 
@@ -226,8 +238,9 @@ Rectangle {
                 }
 
                 CustomButton {
-                    text: "📄 Raporu Kaydet & Oluştur"
-                    variant: "success"
+                    text: "Raporu Kaydet & Oluştur"
+                    icon: Icons.pdf
+                    variant: "primary"
                     busy: statsBridge.isExportingPdf
                     onClicked: root.startExport()
                 }

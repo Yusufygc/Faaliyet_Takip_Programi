@@ -31,7 +31,7 @@ Rectangle {
         implicitHeight: contentCol.implicitHeight + 48
         anchors.centerIn: parent
         radius: Theme.radiusLg
-        color: Theme.bgSidebar
+        color: Theme.bgCard
         border.color: Theme.borderLight
         border.width: 1
         scale: root.opacity
@@ -52,12 +52,24 @@ Rectangle {
                     width: parent.width - 40
                     spacing: 4
 
-                    Text {
-                        text: "📁 KLASÖRLERİ YÖNET"
-                        font.pixelSize: Theme.fontLg
-                        font.bold: true
-                        font.family: Theme.fontFamily
-                        color: Theme.textPrimary
+                    Row {
+                        spacing: 8
+
+                        Icon {
+                            name: Icons.folder
+                            size: 15
+                            color: Theme.textSecondary
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Text {
+                            text: "Klasörleri Yönet"
+                            font.pixelSize: Theme.fontLg
+                            font.weight: Font.DemiBold
+                            font.family: Theme.fontFamily
+                            color: Theme.textPrimary
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
                     }
 
                     Text {
@@ -71,13 +83,13 @@ Rectangle {
                 Rectangle {
                     width: 32
                     height: 32
-                    radius: 16
+                    radius: Theme.radiusMd
                     color: closeHover.containsMouse ? Theme.bgCardElevated : "transparent"
 
-                    Text {
-                        text: "✕"
-                        font.pixelSize: 14
-                        color: Theme.textSecondary
+                    Icon {
+                        name: Icons.close
+                        size: 12
+                        color: closeHover.containsMouse ? Theme.textPrimary : Theme.textMuted
                         anchors.centerIn: parent
                     }
 
@@ -104,15 +116,16 @@ Rectangle {
 
                 CustomTextField {
                     id: newFolderField
-                    width: parent.width - 110
+                    width: parent.width - addBtn.implicitWidth - 8
                     placeholderText: "Yeni klasör adı..."
-                    iconText: "📁"
+                    icon: Icons.folder_plus
                     onAccepted: addBtn.clicked()
                 }
 
                 CustomButton {
                     id: addBtn
-                    text: "＋ Ekle"
+                    text: "Ekle"
+                    icon: Icons.add
                     variant: "primary"
                     onClicked: {
                         var name = newFolderField.text.trim()
@@ -155,9 +168,10 @@ Rectangle {
                         anchors.rightMargin: 12
                         spacing: 8
 
-                        Text {
-                            text: "📁"
-                            font.pixelSize: 14
+                        Icon {
+                            name: Icons.folder
+                            size: 13
+                            color: Theme.textMuted
                             anchors.verticalCenter: parent.verticalCenter
                         }
 

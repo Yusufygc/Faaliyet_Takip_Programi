@@ -32,7 +32,7 @@ Rectangle {
                 Text {
                     text: "Faaliyet Listesi"
                     font.pixelSize: Theme.fontTitle
-                    font.bold: true
+                    font.weight: Font.DemiBold
                     font.family: Theme.fontFamily
                     color: Theme.textPrimary
                     anchors.verticalCenter: parent.verticalCenter
@@ -40,21 +40,21 @@ Rectangle {
 
                 Badge {
                     text: activityBridge.totalCount + " Kayıt"
-                    badgeColor: Theme.primary
+                    badgeColor: Theme.textSecondary
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
 
-            // Sağ Taraf: Görünüm Butonları & ✨ YENİ FAALİYET EKLE BUTONU ✨
+            // Sağ Taraf: Görünüm Butonları & Yeni Faaliyet Ekle
             Row {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 10
 
-                // Liste / Grid Geçişi
+                // Liste / Grid Geçişi (Linear segmented switch)
                 Rectangle {
-                    width: 76
-                    height: 38
+                    width: 72
+                    height: 36
                     radius: Theme.radiusMd
                     color: Theme.bgCard
                     border.color: Theme.borderSubtle
@@ -62,18 +62,22 @@ Rectangle {
 
                     Row {
                         anchors.fill: parent
+                        anchors.margins: 3
+                        spacing: 2
 
                         Rectangle {
-                            width: 38
-                            height: 38
-                            radius: Theme.radiusMd
-                            color: root.viewMode === "list" ? Theme.primary : "transparent"
+                            width: 32
+                            height: 30
+                            radius: Theme.radiusSm
+                            color: root.viewMode === "list" ? Theme.bgCardElevated : "transparent"
+                            border.color: root.viewMode === "list" ? Theme.borderLight : "transparent"
+                            border.width: root.viewMode === "list" ? 1 : 0
 
                             Icon {
                                 anchors.centerIn: parent
                                 name: Icons.list_view
-                                size: 14
-                                color: root.viewMode === "list" ? "#FFFFFF" : Theme.textSecondary
+                                size: 13
+                                color: root.viewMode === "list" ? Theme.primaryLight : Theme.textMuted
                             }
 
                             MouseArea {
@@ -84,16 +88,18 @@ Rectangle {
                         }
 
                         Rectangle {
-                            width: 38
-                            height: 38
-                            radius: Theme.radiusMd
-                            color: root.viewMode === "grid" ? Theme.primary : "transparent"
+                            width: 32
+                            height: 30
+                            radius: Theme.radiusSm
+                            color: root.viewMode === "grid" ? Theme.bgCardElevated : "transparent"
+                            border.color: root.viewMode === "grid" ? Theme.borderLight : "transparent"
+                            border.width: root.viewMode === "grid" ? 1 : 0
 
                             Icon {
                                 anchors.centerIn: parent
                                 name: Icons.grid_view
-                                size: 14
-                                color: root.viewMode === "grid" ? "#FFFFFF" : Theme.textSecondary
+                                size: 13
+                                color: root.viewMode === "grid" ? Theme.primaryLight : Theme.textMuted
                             }
 
                             MouseArea {
@@ -105,12 +111,11 @@ Rectangle {
                     }
                 }
 
-                // ✨ 1. UX Değişikliği: Liste Sayfasında Odaklı Modal Ekleme Butonu ✨
                 CustomButton {
                     text: "Yeni Faaliyet Ekle"
                     icon: Icons.add
                     variant: "primary"
-                    fontSize: Theme.fontSm + 1
+                    fontSize: Theme.fontSm
                     onClicked: activityFormModal.openAdd()
                 }
             }
@@ -139,7 +144,7 @@ Rectangle {
                     Layout.minimumWidth: 140
                     Layout.preferredWidth: 280
                     placeholderText: "Faaliyet adı ile ara..."
-                    iconText: "🔍"
+                    icon: Icons.search
                     onTextEdited: function(txt) {
                         searchDebounceTimer.restart()
                     }
@@ -189,7 +194,7 @@ Rectangle {
                         id: dateFilterInput
                         width: 130
                         placeholderText: "YYYY-MM"
-                        iconText: "📅"
+                        icon: Icons.calendar
                         onAccepted: activityBridge.setDateFilter(text)
                         onTextEdited: function(txt) {
                             if (txt.length === 0 || txt.length === 4 || txt.length === 7) {
@@ -253,9 +258,10 @@ Rectangle {
             EmptyState {
                 anchors.centerIn: parent
                 visible: activityBridge.totalCount === 0 && !activityBridge.isLoading
+                icon: Icons.inbox
                 title: "Henüz Kayıt Bulunmuyor"
                 description: searchInput.text !== "" ? "Arama kriterlerinize uyan faaliyet bulunamadı." : "Yeni bir film, dizi, oyun veya kitap ekleyerek takibe başlayın."
-                actionText: "＋ İlk Faaliyetini Ekle"
+                actionText: "İlk Faaliyetini Ekle"
                 onActionClicked: activityFormModal.openAdd()
             }
 
@@ -278,65 +284,57 @@ Rectangle {
                 delegate: Rectangle {
                     id: listRow
                     width: activityListView.width
-                    height: 64
+                    height: 60
                     radius: Theme.radiusMd
                     color: rowMouse.containsMouse ? Theme.bgCardElevated : Theme.bgCard
-                    border.color: rowMouse.containsMouse ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.4) : Theme.borderSubtle
+                    border.color: rowMouse.containsMouse ? Theme.borderLight : Theme.borderSubtle
                     border.width: 1
 
                     Behavior on color { ColorAnimation { duration: Theme.animFast } }
                     Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
-
-                    // Sol Renk Çubuğu
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.top: parent.top
-                        anchors.bottom: parent.bottom
-                        width: 4
-                        radius: Theme.radiusSm
-                        color: typeColor
-                    }
 
                     Item {
                         anchors.fill: parent
                         anchors.leftMargin: 16
                         anchors.rightMargin: 16
 
-                        // Sol: Kategori Rozeti
+                        // Sol: Kategori Rozeti (Nötr çerçeve + nokta)
                         Badge {
                             id: catBadge
                             text: activityType
                             badgeColor: typeColor
+                            dotColor: typeColor
                             anchors.left: parent.left
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
-                        // Sağ Kısım: Tarih + Puan + Aksiyon Butonları (Sabit hizalı, asla taşmaz!)
+                        // Sağ Kısım: Tarih + Puan + Aksiyon Butonları
                         Row {
                             id: rightSection
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 16
 
-                            // Tarih Alanı (Sabit 200px genişlik ve elide)
+                            // Tarih Alanı
                             Row {
-                                spacing: 6
-                                width: 200
+                                spacing: 7
+                                width: 196
                                 anchors.verticalCenter: parent.verticalCenter
 
-                                Text {
-                                    text: "📅"
-                                    font.pixelSize: 13
+                                Icon {
+                                    name: Icons.calendar
+                                    size: 11
+                                    color: Theme.textMuted
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
 
                                 Text {
                                     text: displayDate
-                                    font.pixelSize: Theme.fontSm
+                                    font.pixelSize: Theme.fontXs + 1
                                     font.family: Theme.fontFamily
                                     color: Theme.textSecondary
                                     elide: Text.ElideRight
-                                    width: parent.width - 24
+                                    width: parent.width - 20
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                             }
@@ -344,10 +342,10 @@ Rectangle {
                             // Puan Rozeti
                             Rectangle {
                                 width: 52
-                                height: 30
-                                radius: 15
-                                color: activityRating > 0 ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.15) : "transparent"
-                                border.color: activityRating > 0 ? Theme.warning : "transparent"
+                                height: 28
+                                radius: Theme.radiusSm
+                                color: activityRating > 0 ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.12) : "transparent"
+                                border.color: activityRating > 0 ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.25) : "transparent"
                                 border.width: 1
                                 anchors.verticalCenter: parent.verticalCenter
 
@@ -355,18 +353,21 @@ Rectangle {
                                     anchors.centerIn: parent
                                     spacing: 4
 
-                                    Text {
-                                        text: "★"
-                                        font.pixelSize: 12
+                                    Icon {
+                                        name: Icons.star
+                                        size: 10
                                         color: Theme.warning
                                         visible: activityRating > 0
+                                        anchors.verticalCenter: parent.verticalCenter
                                     }
 
                                     Text {
                                         text: scoreBadge
                                         font.pixelSize: Theme.fontSm
-                                        font.bold: true
+                                        font.weight: Font.DemiBold
+                                        font.family: Theme.fontFamily
                                         color: activityRating > 0 ? Theme.warningText : Theme.textMuted
+                                        anchors.verticalCenter: parent.verticalCenter
                                     }
                                 }
                             }
@@ -499,7 +500,7 @@ Rectangle {
                     anchors.centerIn: parent
                     radius: Theme.radiusLg
                     color: gridMouse.containsMouse ? Theme.bgCardElevated : Theme.bgCard
-                    border.color: gridMouse.containsMouse ? typeColor : Theme.borderSubtle
+                    border.color: gridMouse.containsMouse ? Theme.borderLight : Theme.borderSubtle
                     border.width: 1
                     clip: true
 
@@ -514,30 +515,60 @@ Rectangle {
                             id: coverArea
                             width: parent.width
                             height: Math.round(width * 1.5)
-                            color: Theme.bgInput
+                            color: "#0E0F14"
                             clip: true
 
-                            // Renk Gradyanı (Resim yüklenirken veya yokken)
+                            // Linear Obsidian Mimari Fallback Zemini (özel kategoriler veya kapak yüklenmezse)
                             Rectangle {
                                 anchors.fill: parent
+                                visible: cardCover.status !== Image.Ready && fallbackCover.status !== Image.Ready
                                 gradient: Gradient {
-                                    GradientStop { position: 0.0; color: typeColor }
-                                    GradientStop { position: 1.0; color: Qt.darker(typeColor, 2.2) }
+                                    GradientStop { position: 0.0; color: "#171821" }
+                                    GradientStop { position: 1.0; color: "#0E0F14" }
                                 }
-                                opacity: cardCover.status === Image.Ready ? 0 : 0.65
-                                Behavior on opacity { NumberAnimation { duration: Theme.animNormal } }
                             }
 
-                            // Kategori İkonu (Resim yokken)
-                            Text {
+                            // Üst kenarda çok hafif kategori tonu ışık yıkaması
+                            Rectangle {
+                                anchors.fill: parent
+                                visible: cardCover.status !== Image.Ready && fallbackCover.status !== Image.Ready
+                                gradient: Gradient {
+                                    GradientStop { position: 0.0; color: Qt.rgba(Qt.color(typeColor).r, Qt.color(typeColor).g, Qt.color(typeColor).b, 0.16) }
+                                    GradientStop { position: 0.48; color: "transparent" }
+                                }
+                            }
+
+                            // Merkezde Füme Cam Madalyon + Tek Renk Vektör İkon (özel kategoriler için)
+                            Rectangle {
+                                width: 58
+                                height: 58
+                                radius: 14
                                 anchors.centerIn: parent
-                                text: activityType === "Film" ? "🎬" : (activityType === "Dizi" ? "📺" : (activityType === "Oyun" ? "🎮" : (activityType === "Kitap" ? "📚" : (activityType === "Kurs" ? "🎓" : "📍"))))
-                                font.pixelSize: 46
-                                opacity: 0.85
-                                visible: cardCover.status !== Image.Ready
+                                visible: cardCover.status !== Image.Ready && fallbackCover.status !== Image.Ready
+                                color: Qt.rgba(1, 1, 1, 0.03)
+                                border.color: Qt.rgba(Qt.color(typeColor).r, Qt.color(typeColor).g, Qt.color(typeColor).b, 0.30)
+                                border.width: 1
+
+                                Icon {
+                                    anchors.centerIn: parent
+                                    name: Theme.categoryIcon(activityType)
+                                    size: 22
+                                    color: Qt.lighter(Qt.color(typeColor), 1.25)
+                                }
                             }
 
-                            // Kapak Resmi
+                            // Nano Banana Kategori Fallback Kapağı
+                            Image {
+                                id: fallbackCover
+                                anchors.fill: parent
+                                source: Theme.categoryCover(activityType)
+                                fillMode: Image.PreserveAspectCrop
+                                sourceSize.width: 430
+                                asynchronous: true
+                                visible: cardCover.status !== Image.Ready && String(source) !== ""
+                            }
+
+                            // Kapak Resmi (API posterleri)
                             Image {
                                 id: cardCover
                                 anchors.fill: parent
@@ -547,6 +578,18 @@ Rectangle {
                                 asynchronous: true
                             }
 
+                            // Alt kenar yumuşak vinyet (görsel ile kart gövdesini bütünler)
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                height: 44
+                                gradient: Gradient {
+                                    GradientStop { position: 0.0; color: "transparent" }
+                                    GradientStop { position: 1.0; color: Qt.rgba(11 / 255, 11 / 255, 15 / 255, 0.45) }
+                                }
+                            }
+
                             // Kategori Rozeti (Sol Üst)
                             Badge {
                                 anchors.top: parent.top
@@ -554,7 +597,10 @@ Rectangle {
                                 anchors.margins: 8
                                 text: activityType
                                 badgeColor: typeColor
-                                filled: true
+                                dotColor: typeColor
+                                color: Qt.rgba(0.05, 0.05, 0.08, 0.78)
+                                border.color: Qt.rgba(1, 1, 1, 0.12)
+                                border.width: 1
                             }
 
                             // Puan Rozeti (Sağ Üst)
@@ -565,24 +611,29 @@ Rectangle {
                                 width: 44
                                 height: 24
                                 radius: Theme.radiusSm
-                                color: Qt.rgba(0, 0, 0, 0.75)
+                                color: Qt.rgba(0.05, 0.05, 0.08, 0.78)
+                                border.color: Qt.rgba(1, 1, 1, 0.12)
+                                border.width: 1
                                 visible: activityRating > 0
 
                                 Row {
                                     anchors.centerIn: parent
-                                    spacing: 3
+                                    spacing: 4
 
-                                    Text {
-                                        text: "★"
-                                        font.pixelSize: 11
+                                    Icon {
+                                        name: Icons.star
+                                        size: 9
                                         color: Theme.warning
+                                        anchors.verticalCenter: parent.verticalCenter
                                     }
 
                                     Text {
                                         text: scoreBadge
                                         font.pixelSize: Theme.fontXs
-                                        font.bold: true
+                                        font.weight: Font.DemiBold
+                                        font.family: Theme.fontFamily
                                         color: "#FFFFFF"
+                                        anchors.verticalCenter: parent.verticalCenter
                                     }
                                 }
                             }
@@ -635,14 +686,28 @@ Rectangle {
                                 width: parent.width - 20
                                 height: 28
 
-                                Text {
-                                    text: "📅 " + displayDate
-                                    font.pixelSize: Theme.fontXs - 1
-                                    color: Theme.textMuted
+                                Row {
+                                    spacing: 5
                                     anchors.left: parent.left
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: parent.width - 66
-                                    elide: Text.ElideRight
+
+                                    Icon {
+                                        name: Icons.calendar
+                                        size: 10
+                                        color: Theme.textMuted
+                                        anchors.verticalCenter: parent.verticalCenter
+                                    }
+
+                                    Text {
+                                        text: displayDate
+                                        font.pixelSize: Theme.fontXs - 1
+                                        font.family: Theme.fontFamily
+                                        color: Theme.textMuted
+                                        width: parent.width - 16
+                                        elide: Text.ElideRight
+                                        anchors.verticalCenter: parent.verticalCenter
+                                    }
                                 }
 
                                 Row {

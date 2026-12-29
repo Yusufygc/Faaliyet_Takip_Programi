@@ -9,84 +9,69 @@ Rectangle {
     property string value: "0"
     property string subtitle: ""
     property string icon: ""
-    property string iconText: "📊"
+    property string iconText: ""
     property color accentColor: Theme.primary
 
     implicitWidth: 220
-    implicitHeight: 110
+    implicitHeight: 112
     radius: Theme.radiusLg
     color: Theme.bgCard
-    border.color: root.accentColor
-    border.width: 2
+    border.color: mouseArea.containsMouse ? Theme.borderLight : Theme.borderSubtle
+    border.width: 1
     clip: true
 
     Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
-    Behavior on scale { NumberAnimation { duration: Theme.animFast } }
-
-    // Arkaplan yumuşak parlama
-    Rectangle {
-        anchors.top: parent.top
-        anchors.right: parent.right
-        width: 80
-        height: 80
-        radius: 40
-        color: Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.06)
-    }
 
     Column {
-        anchors.fill: parent
-        anchors.margins: 16
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.leftMargin: 18
+        anchors.rightMargin: 18
         spacing: 6
 
         Row {
             width: parent.width
             spacing: 10
 
-            // Şık Yuvarlak İkon Rozeti
+            // Minimal yuvarlatılmış kare ikon rozeti
             Rectangle {
-                width: 28
-                height: 28
-                radius: 14
-                color: Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.15)
-                border.color: Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.3)
+                width: 26
+                height: 26
+                radius: Theme.radiusSm + 1
+                color: Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.12)
+                border.color: Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.24)
                 border.width: 1
                 anchors.verticalCenter: parent.verticalCenter
 
                 Icon {
-                    name: root.icon !== "" ? root.icon : Icons.app_logo
-                    size: 13
-                    color: root.accentColor
+                    name: root.icon !== "" ? root.icon : Icons.nav_stats
+                    size: 12
+                    color: Theme.readableOn(root.accentColor)
                     anchors.centerIn: parent
-                    visible: root.icon !== ""
-                }
-
-                Text {
-                    text: root.iconText
-                    font.pixelSize: 14
-                    anchors.centerIn: parent
-                    visible: root.icon === "" && root.iconText !== ""
                 }
             }
 
             Text {
-                text: root.title.toUpperCase()
-                font.pixelSize: Theme.fontXs
-                font.bold: true
-                font.letterSpacing: 0.8
+                text: root.title
+                font.pixelSize: Theme.fontXs + 1
+                font.weight: Font.Medium
                 font.family: Theme.fontFamily
-                color: Theme.textMuted
+                color: Theme.textSecondary
                 elide: Text.ElideRight
-                width: parent.width - 40
+                width: parent.width - 36
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
 
         Text {
             text: root.value
-            font.pixelSize: Theme.fontTitle
-            font.bold: true
+            font.pixelSize: 26
+            font.weight: Font.DemiBold
             font.family: Theme.fontFamily
             color: Theme.textPrimary
+            elide: Text.ElideRight
+            width: parent.width
         }
 
         Text {
@@ -94,7 +79,9 @@ Rectangle {
             visible: root.subtitle !== ""
             font.pixelSize: Theme.fontXs
             font.family: Theme.fontFamily
-            color: Theme.textSecondary
+            color: Theme.textMuted
+            elide: Text.ElideRight
+            width: parent.width
         }
     }
 
@@ -102,7 +89,5 @@ Rectangle {
         id: mouseArea
         anchors.fill: parent
         hoverEnabled: true
-        onEntered: root.scale = 1.02
-        onExited: root.scale = 1.0
     }
 }
