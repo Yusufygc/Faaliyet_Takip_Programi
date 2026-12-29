@@ -2,7 +2,7 @@
 
 Kişisel aktivitelerinizi (Film, Dizi, Oyun, Kitap vb.) takip etmenizi, istatistiklerini görmenizi ve yeni içerik önerileri almanızı sağlayan modern bir masaüstü uygulaması.
 
-![Sürüm](https://img.shields.io/badge/s%C3%BCr%C3%BCm-2.2.0-blue.svg)
+![Sürüm](https://img.shields.io/badge/s%C3%BCr%C3%BCm-2.2.1-blue.svg)
 ![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)
 ![PySide6](https://img.shields.io/badge/PySide6-QtQuick%2FQML-green.svg)
 ![SQLite](https://img.shields.io/badge/SQLite-3-orange.svg)
