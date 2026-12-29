@@ -15,7 +15,7 @@ ApplicationWindow {
     height: 800
     minimumWidth: 1060
     minimumHeight: 700
-    title: appBridge.appName
+    title: appBridge.appTitle
 
     color: Theme.bgApp
     property int pendingConvertPlanId: 0

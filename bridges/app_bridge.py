@@ -4,7 +4,7 @@ import subprocess
 import sys
 from PySide6.QtCore import QObject, Signal, Slot, Property, QUrl
 from PySide6.QtGui import QDesktopServices
-from constants import APP_NAME, VERSION
+from constants import APP_NAME, APP_TITLE, VERSION
 
 
 class AppBridge(QObject):
@@ -23,6 +23,10 @@ class AppBridge(QObject):
     @Property(str, constant=True)
     def appName(self) -> str:
         return self._app_name
+
+    @Property(str, constant=True)
+    def appTitle(self) -> str:
+        return APP_TITLE
 
     @Property(str, constant=True)
     def appVersion(self) -> str:

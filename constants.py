@@ -15,7 +15,7 @@ COMPARE_PAGE_DATA_ORDER = ["DIZI", "FILM", "KITAP", "KURS", "OYUN", "ŞEHIR"]
 # --- Konfigürasyon ve Sabitler ---
 from version import APP_NAME, __version__ as VERSION  # noqa: E402,F401 - sürümün tek kaynağı version.py
 
-APP_TITLE = "Faaliyet Takip Programı"
+APP_TITLE = "Faaliyet Takip"
 DB_FILENAME = "faaliyetler.db"
 LOG_FILENAME = "app.log"
 THEME_NAME = "Fusion"

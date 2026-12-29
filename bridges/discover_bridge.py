@@ -153,6 +153,7 @@ class DiscoverBridge(QObject):
     """Keşfet & İçerik Önerileri Köprüsü."""
 
     recommendationsLoaded = Signal(list)
+    itemsAppended = Signal(list)
     randomRecommendationFound = Signal(dict)
     loadingChanged = Signal(bool)
     categoryChanged = Signal()
@@ -741,8 +742,16 @@ class DiscoverBridge(QObject):
                     self._cache_put(cache_key, results)
                     self._page = next_page
                     known = {str(it.get("id")) for it in self._items}
-                    self._items = self._items + [r for r in results if str(r.get("id")) not in known]
-                    self._emit_items()
+                    new_raw = [r for r in results if str(r.get("id")) not in known]
+                    if not new_raw:
+                        self._has_more = False
+                        self.hasMoreChanged.emit()
+                        return
+                    self._items = self._items + new_raw
+                    if self._sort_mode == "default":
+                        self.itemsAppended.emit(self._filter_items(new_raw))
+                    else:
+                        self._emit_items()
                 else:
                     self._has_more = False
                     self.hasMoreChanged.emit()

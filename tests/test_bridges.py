@@ -196,6 +196,13 @@ class TestBridges(unittest.TestCase):
         self.assertTrue(d_success)
         self.assertNotIn("TestOzelKategori", settings_bridge.typesList)
 
+    def test_app_bridge_title_is_simplified(self):
+        from bridges.app_bridge import AppBridge
+
+        app_bridge = AppBridge()
+        self.assertEqual(app_bridge.appTitle, "Faaliyet Takip")
+        self.assertEqual(app_bridge.appName, "FaaliyetTakip")
+
 
 if __name__ == '__main__':
     unittest.main()

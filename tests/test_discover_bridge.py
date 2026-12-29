@@ -488,3 +488,30 @@ def test_bridge_showcase_chips_hide_owned_and_plans_state(bridge: tuple[db.Disco
     model.openShowcase(True)
     wait_for(lambda: model.viewMode == "showcase" and not model.isLoadingShowcase and len(model.showcaseShelves) == 1)
     assert model.hasProfile is True and "Interstellar" in model.tasteSummary
+
+
+def test_load_more_emits_items_appended_without_resetting_in_default_sort(bridge: tuple[db.DiscoverBridge, FakeApi]) -> None:
+    model, api = bridge
+    loaded_events: list[list] = []
+    appended_events: list[list] = []
+    model.recommendationsLoaded.connect(lambda items: loaded_events.append(list(items)))
+    model.itemsAppended.connect(lambda items: appended_events.append(list(items)))
+
+    api.results = [{"id": 1, "title": "Film 1", "rating": 7.0}, {"id": 2, "title": "Film 2", "rating": 9.0}]
+    model.openCatalog("all_time_best")
+    wait_for(lambda: len(model.items) == 2 and not model.isLoading)
+    loaded_before = len(loaded_events)
+
+    api.results = [{"id": 2, "title": "Film 2", "rating": 9.0}, {"id": 3, "title": "Film 3", "rating": 8.0}]
+    model.loadMore()
+    wait_for(lambda: len(model.items) == 3 and not model.isLoadingMore and len(appended_events) == 1)
+    assert len(loaded_events) == loaded_before  # GridView sıfırlanmaz
+    assert [it["title"] for it in appended_events[0]] == ["Film 3"]  # yalnızca yeni öğe eklendi
+
+    # Sıralama aktifken tam liste yeniden sıralanır
+    model.setSortMode("rating")
+    loaded_after_sort = len(loaded_events)
+    api.results = [{"id": 4, "title": "Film 4", "rating": 9.5}]
+    model.loadMore()
+    wait_for(lambda: len(model.items) == 4 and not model.isLoadingMore and len(loaded_events) == loaded_after_sort + 1)
+    assert model.items[0]["title"] == "Film 4"

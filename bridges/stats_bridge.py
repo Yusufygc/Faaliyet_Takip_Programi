@@ -148,10 +148,17 @@ class StatsBridge(QObject):
     def trendPeakMonthCount(self) -> int:
         return self._trend_peak_month_count
 
-    @Property(list, constant=True)
+    @Property(list, notify=statsLoaded)
     def availableYears(self) -> list:
         cy = datetime.now().year
-        return [str(y) for y in range(cy - 4, cy + 2)]
+        years = set(range(cy - 4, cy + 2))
+        try:
+            for p in self._repo.get_available_periods("year"):
+                if p and len(str(p)) == 4 and str(p).isdigit():
+                    years.add(int(p))
+        except Exception:
+            pass
+        return [str(y) for y in range(min(years), max(years) + 1)]
 
 
     # --- İstatistik Yükleme Metodu ---

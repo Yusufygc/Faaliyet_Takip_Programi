@@ -13,7 +13,64 @@ Rectangle {
     signal quickAddActivity(string category, string title, real rating)
     signal openSettingsRequested()
 
-    Component.onCompleted: discoverBridge.openShowcase()
+    property string lastCatalogContext: ""
+
+    ListModel {
+        id: catalogModel
+    }
+
+    function toModelRow(it) {
+        return {
+            itemId: (it && it.id !== undefined && it.id !== null) ? String(it.id) : "",
+            title: (it && it.title) ? String(it.title) : "",
+            category: (it && it.category) ? String(it.category) : discoverBridge.activeCategory,
+            poster: (it && (it.poster || it.image)) ? String(it.poster || it.image) : "",
+            image: (it && (it.image || it.poster)) ? String(it.image || it.poster) : "",
+            rating: (it && it.rating) ? Number(it.rating) : 0,
+            year: (it && it.year) ? String(it.year) : "",
+            overview: (it && it.overview) ? String(it.overview) : "",
+            genre: (it && it.genre) ? String(it.genre) : "",
+            reason: (it && it.reason) ? String(it.reason) : "",
+            adult: Boolean(it && it.adult)
+        }
+    }
+
+    function toCardObj(row) {
+        return {
+            id: row.itemId,
+            title: row.title,
+            category: row.category,
+            poster: row.poster,
+            image: row.image,
+            rating: row.rating,
+            year: row.year,
+            overview: row.overview,
+            genre: row.genre,
+            reason: row.reason,
+            adult: row.adult
+        }
+    }
+
+    function replaceCatalogModel(list, preserveScroll) {
+        var ctx = discoverBridge.activeCategory + "|" + discoverBridge.activePeriod + "|" + discoverBridge.searchQuery
+        var sameCtx = (ctx === root.lastCatalogContext)
+        var savedY = (preserveScroll && sameCtx) ? discoverGrid.contentY : 0
+        root.lastCatalogContext = ctx
+        catalogModel.clear()
+        var arr = list || []
+        for (var i = 0; i < arr.length; i++)
+            catalogModel.append(root.toModelRow(arr[i]))
+        Qt.callLater(function() {
+            var maxY = Math.max(0, discoverGrid.contentHeight - discoverGrid.height)
+            discoverGrid.contentY = Math.max(0, Math.min(savedY, maxY))
+        })
+    }
+
+    Component.onCompleted: {
+        discoverBridge.openShowcase()
+        if (discoverBridge.items && discoverBridge.items.length > 0)
+            replaceCatalogModel(discoverBridge.items, false)
+    }
 
     function handleQuickAdd(category, title, rating) {
         root.quickAddActivity(category, title, rating)
@@ -63,6 +120,14 @@ Rectangle {
         }
         function onRandomRecommendationFound(item) {
             randomPickModal.openWith(item)
+        }
+        function onRecommendationsLoaded(list) {
+            root.replaceCatalogModel(list, true)
+        }
+        function onItemsAppended(newList) {
+            var arr = newList || []
+            for (var i = 0; i < arr.length; i++)
+                catalogModel.append(root.toModelRow(arr[i]))
         }
     }
 
@@ -829,7 +894,7 @@ Rectangle {
 
                 EmptyState {
                     anchors.centerIn: parent
-                    visible: discoverBridge.items.length === 0 && !discoverBridge.isLoading
+                    visible: catalogModel.count === 0 && !discoverBridge.isLoading
                     icon: Icons.search
                     title: discoverBridge.missingKey !== "" ? (discoverBridge.missingKey + " Anahtarı Eksik") : "Sonuç Bulunamadı"
                     description: discoverBridge.missingKey !== ""
@@ -848,7 +913,7 @@ Rectangle {
                 GridView {
                     id: discoverGrid
                     anchors.fill: parent
-                    visible: discoverBridge.items.length > 0 && !discoverBridge.isLoading
+                    visible: catalogModel.count > 0 && !discoverBridge.isLoading
                     clip: true
                     readonly property bool isGame: discoverBridge.activeCategory === "Oyun"
                     readonly property int minCellWidth: isGame ? 296 : 208
@@ -857,12 +922,12 @@ Rectangle {
                     cellHeight: isGame
                         ? (Math.round((cellWidth - cardGap) * 9.0 / 16.0) + 116 + cardGap)
                         : (Math.round((cellWidth - cardGap) * 1.5) + 124 + cardGap)
-                    model: discoverBridge.items
+                    model: catalogModel
 
                     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
                     onAtYEndChanged: {
-                        if (atYEnd && count > 0 && discoverBridge.hasMore && !discoverBridge.isLoadingMore && !discoverBridge.isLoading)
+                        if (atYEnd && count > 0 && contentHeight > height && discoverBridge.hasMore && !discoverBridge.isLoadingMore && !discoverBridge.isLoading)
                             discoverBridge.loadMore()
                     }
 
@@ -888,7 +953,7 @@ Rectangle {
                         DiscoverMediaCard {
                             width: parent.width - discoverGrid.cardGap
                             anchors.centerIn: parent
-                            itemData: modelData
+                            itemData: root.toCardObj(model)
                             isLandscape: discoverGrid.isGame
                             onCardClicked: function(item) { root.openPreview(item) }
                             onQuickAdd: function(cat, title, rating) { root.handleQuickAdd(cat, title, rating) }

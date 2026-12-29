@@ -11,14 +11,57 @@ Rectangle {
 
     color: Theme.bgApp
 
+    property string filterMode: "monthly"   // "monthly" | "yearly" | "all"
+    property int selectedYear: new Date().getFullYear()
+    property int selectedMonth: new Date().getMonth() + 1
+    readonly property int currentYear: new Date().getFullYear()
+    readonly property int currentMonth: new Date().getMonth() + 1
+    readonly property var monthNamesFull: [
+        "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+        "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"
+    ]
+    readonly property bool isCurrentPeriod: filterMode === "monthly"
+        ? (selectedYear === currentYear && selectedMonth === currentMonth)
+        : (filterMode === "yearly" ? selectedYear === currentYear : true)
+
+    function applyPeriodFilter() {
+        if (filterMode === "all") {
+            statsBridge.loadStats("", false, true)
+        } else if (filterMode === "yearly") {
+            statsBridge.loadStats(String(selectedYear), true, false)
+        } else {
+            var mm = String(selectedMonth).padStart(2, '0')
+            statsBridge.loadStats(selectedYear + "-" + mm, false, false)
+        }
+    }
+
+    function stepPeriod(delta) {
+        if (filterMode === "yearly") {
+            selectedYear += delta
+        } else if (filterMode === "monthly") {
+            var m = selectedMonth + delta
+            if (m < 1) {
+                selectedMonth = 12
+                selectedYear -= 1
+            } else if (m > 12) {
+                selectedMonth = 1
+                selectedYear += 1
+            } else {
+                selectedMonth = m
+            }
+        }
+        applyPeriodFilter()
+    }
+
+    function jumpToToday() {
+        selectedYear = currentYear
+        selectedMonth = currentMonth
+        applyPeriodFilter()
+    }
+
     Component.onCompleted: {
-        var now = new Date()
-        var year = now.getFullYear()
-        var month = String(now.getMonth() + 1).padStart(2, '0')
-        var defaultPrefix = year + "-" + month
-        dateInput.text = defaultPrefix
-        statsBridge.loadStats(defaultPrefix, false, false)
-        statsBridge.loadTrend(year, "Hepsi")
+        applyPeriodFilter()
+        statsBridge.loadTrend(selectedYear, "Hepsi")
     }
 
     ScrollView {
@@ -78,79 +121,271 @@ Rectangle {
                 }
             }
 
-            // --- 2. Dönem Filtre Çubuğu (Ferah ve Şık Kutucuklar) ---
+            // --- 2. Dönem Filtre Çubuğu (Segmented + Ay/Yıl Stepper) ---
             Rectangle {
                 width: parent.width
-                height: 60
+                height: 54
                 radius: Theme.radiusLg
                 color: Theme.bgCard
                 border.color: Theme.borderSubtle
                 border.width: 1
 
-                Row {
+                Item {
                     anchors.fill: parent
-                    anchors.margins: 10
-                    anchors.leftMargin: 18
-                    anchors.rightMargin: 18
-                    spacing: 20
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
 
-                    Text {
-                        text: "Rapor Dönemi:"
-                        font.pixelSize: Theme.fontSm
-                        font.bold: true
-                        color: Theme.textSecondary
+                    Row {
+                        anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
-                    }
+                        spacing: 12
 
-                    // Tarih Girişi (Genişletilmiş ve Vektör İkonlu)
-                    CustomTextField {
-                        id: dateInput
-                        width: 145
-                        placeholderText: "YYYY-MM"
-                        icon: Icons.calendar
-                        enabled: !allTimeCheck.checked
-                        onAccepted: statsBridge.loadStats(text, yearOnlyCheck.checked, allTimeCheck.checked)
-                    }
+                        // Sol: 3'lü Mod Seçici (Aylık | Yıllık | Tüm Zamanlar)
+                        Rectangle {
+                            height: 36
+                            implicitWidth: modeSegRow.implicitWidth + 6
+                            radius: Theme.radiusMd
+                            color: Theme.bgInput
+                            border.color: Theme.borderSubtle
+                            border.width: 1
+                            anchors.verticalCenter: parent.verticalCenter
 
-                    // Şık Sadece Yıl Seçeneği
-                    CustomCheckBox {
-                        id: yearOnlyCheck
-                        text: "Sadece Yıl Bazında"
-                        enabled: !allTimeCheck.checked
-                        anchors.verticalCenter: parent.verticalCenter
-                        onToggled: function(isChecked) {
-                            if (isChecked) {
-                                if (dateInput.text.length >= 4) {
-                                    statsBridge.loadStats(dateInput.text.substring(0, 4), true, false)
+                            Row {
+                                id: modeSegRow
+                                anchors.centerIn: parent
+                                spacing: 2
+
+                                Repeater {
+                                    model: [
+                                        { "key": "monthly", "label": "Aylık" },
+                                        { "key": "yearly",  "label": "Yıllık" },
+                                        { "key": "all",     "label": "Tüm Zamanlar" }
+                                    ]
+
+                                    Rectangle {
+                                        readonly property bool active: root.filterMode === modelData.key
+                                        height: 30
+                                        implicitWidth: mTxt.implicitWidth + 22
+                                        radius: Theme.radiusSm
+                                        color: active ? Theme.bgCardElevated : (mMouse.containsMouse ? Qt.rgba(Theme.bgCardElevated.r, Theme.bgCardElevated.g, Theme.bgCardElevated.b, 0.45) : "transparent")
+                                        border.color: active ? Theme.borderLight : "transparent"
+                                        border.width: active ? 1 : 0
+
+                                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+                                        Text {
+                                            id: mTxt
+                                            anchors.centerIn: parent
+                                            text: modelData.label
+                                            font.pixelSize: Theme.fontSm
+                                            font.weight: parent.active ? Font.DemiBold : Font.Normal
+                                            font.family: Theme.fontFamily
+                                            color: parent.active ? Theme.textPrimary : Theme.textSecondary
+                                        }
+
+                                        MouseArea {
+                                            id: mMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                if (root.filterMode !== modelData.key) {
+                                                    root.filterMode = modelData.key
+                                                    root.applyPeriodFilter()
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
-                            } else {
-                                statsBridge.loadStats(dateInput.text, false, false)
+                            }
+                        }
+
+                        // İnce dikey ayırıcı
+                        Rectangle {
+                            width: 1
+                            height: 22
+                            color: Theme.borderSubtle
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        // Orta (Aylık): ◀ [Ay] [Yıl] ▶ + Bu Ay
+                        Row {
+                            visible: root.filterMode === "monthly"
+                            spacing: 6
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            IconButton {
+                                size: 34
+                                iconSize: 11
+                                icon: Icons.chevron_left
+                                tip: "Önceki ay"
+                                onClicked: root.stepPeriod(-1)
+                            }
+
+                            CustomComboBox {
+                                id: monthCombo
+                                width: 122
+                                height: 34
+                                model: root.monthNamesFull
+                                currentIndex: root.selectedMonth - 1
+                                onActivated: {
+                                    root.selectedMonth = currentIndex + 1
+                                    root.applyPeriodFilter()
+                                }
+                            }
+
+                            CustomComboBox {
+                                id: yearCombo
+                                width: 88
+                                height: 34
+                                model: statsBridge.availableYears
+                                currentIndex: Math.max(0, statsBridge.availableYears.indexOf(String(root.selectedYear)))
+                                onActivated: {
+                                    var y = parseInt(currentText, 10)
+                                    if (!isNaN(y)) {
+                                        root.selectedYear = y
+                                        root.applyPeriodFilter()
+                                    }
+                                }
+                            }
+
+                            IconButton {
+                                size: 34
+                                iconSize: 11
+                                icon: Icons.chevron_right
+                                tip: "Sonraki ay"
+                                onClicked: root.stepPeriod(1)
+                            }
+
+                            Rectangle {
+                                visible: !root.isCurrentPeriod
+                                height: 30
+                                implicitWidth: todayMonthTxt.implicitWidth + 18
+                                radius: 15
+                                color: todayMonthMouse.containsMouse ? Theme.primaryGlow : "transparent"
+                                border.color: todayMonthMouse.containsMouse ? Theme.primary : Theme.borderSubtle
+                                border.width: 1
+                                anchors.verticalCenter: parent.verticalCenter
+
+                                Text {
+                                    id: todayMonthTxt
+                                    anchors.centerIn: parent
+                                    text: "Bu Ay"
+                                    font.pixelSize: Theme.fontXs
+                                    font.weight: Font.Medium
+                                    font.family: Theme.fontFamily
+                                    color: todayMonthMouse.containsMouse ? Theme.primaryLight : Theme.textSecondary
+                                }
+
+                                MouseArea {
+                                    id: todayMonthMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.jumpToToday()
+                                }
+                            }
+                        }
+
+                        // Orta (Yıllık): ◀ [Yıl] ▶ + Bu Yıl
+                        Row {
+                            visible: root.filterMode === "yearly"
+                            spacing: 6
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            IconButton {
+                                size: 34
+                                iconSize: 11
+                                icon: Icons.chevron_left
+                                tip: "Önceki yıl"
+                                onClicked: root.stepPeriod(-1)
+                            }
+
+                            CustomComboBox {
+                                id: yearOnlyCombo
+                                width: 96
+                                height: 34
+                                model: statsBridge.availableYears
+                                currentIndex: Math.max(0, statsBridge.availableYears.indexOf(String(root.selectedYear)))
+                                onActivated: {
+                                    var y = parseInt(currentText, 10)
+                                    if (!isNaN(y)) {
+                                        root.selectedYear = y
+                                        root.applyPeriodFilter()
+                                    }
+                                }
+                            }
+
+                            IconButton {
+                                size: 34
+                                iconSize: 11
+                                icon: Icons.chevron_right
+                                tip: "Sonraki yıl"
+                                onClicked: root.stepPeriod(1)
+                            }
+
+                            Rectangle {
+                                visible: !root.isCurrentPeriod
+                                height: 30
+                                implicitWidth: todayYearTxt.implicitWidth + 18
+                                radius: 15
+                                color: todayYearMouse.containsMouse ? Theme.primaryGlow : "transparent"
+                                border.color: todayYearMouse.containsMouse ? Theme.primary : Theme.borderSubtle
+                                border.width: 1
+                                anchors.verticalCenter: parent.verticalCenter
+
+                                Text {
+                                    id: todayYearTxt
+                                    anchors.centerIn: parent
+                                    text: "Bu Yıl"
+                                    font.pixelSize: Theme.fontXs
+                                    font.weight: Font.Medium
+                                    font.family: Theme.fontFamily
+                                    color: todayYearMouse.containsMouse ? Theme.primaryLight : Theme.textSecondary
+                                }
+
+                                MouseArea {
+                                    id: todayYearMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.jumpToToday()
+                                }
+                            }
+                        }
+
+                        // Orta (Tüm Zamanlar): Bilgi etiketi
+                        Row {
+                            visible: root.filterMode === "all"
+                            spacing: 8
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            Icon {
+                                name: Icons.calendar
+                                size: 13
+                                color: Theme.textMuted
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Text {
+                                text: "Tüm kayıtlı dönemler analiz ediliyor"
+                                font.pixelSize: Theme.fontSm
+                                font.family: Theme.fontFamily
+                                color: Theme.textSecondary
+                                anchors.verticalCenter: parent.verticalCenter
                             }
                         }
                     }
 
-                    // Şık Tüm Zamanlar Seçeneği
-                    CustomCheckBox {
-                        id: allTimeCheck
-                        text: "Tüm Zamanlar"
+                    // Sağ: Kompakt Yenile İkon Butonu
+                    IconButton {
+                        anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        onToggled: function(isChecked) {
-                            if (isChecked) {
-                                statsBridge.loadStats("", false, true)
-                            } else {
-                                statsBridge.loadStats(dateInput.text, yearOnlyCheck.checked, false)
-                            }
-                        }
-                    }
-
-                    Item { width: 1; height: 1 }
-
-                    CustomButton {
-                        text: "Yenile"
+                        size: 34
+                        iconSize: 13
                         icon: Icons.refresh
-                        variant: "secondary"
-                        anchors.verticalCenter: parent.verticalCenter
-                        onClicked: statsBridge.loadStats(dateInput.text, yearOnlyCheck.checked, allTimeCheck.checked)
+                        tip: "İstatistikleri yenile"
+                        onClicked: root.applyPeriodFilter()
                     }
                 }
             }
